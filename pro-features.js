@@ -223,6 +223,8 @@
     applyProSettingsUI();
     updateShiftBar();
     startShiftTicker();
+    if (typeof window.initProSuiteV2 === 'function') window.initProSuiteV2();
+    if (typeof window.attachSwipeHandlers === 'function') window.attachSwipeHandlers();
   }
 
   window.tryAutoUnlock = async function () {
@@ -638,10 +640,17 @@
       saveShift();
       showToast('⏱️ بدأت الوردية — بالتوفيق!');
     } else {
+      const all = getAllUnifiedStops();
+      const doneBase = all.filter((s) => !s.isLetter && !s.paused && s.done).length;
+      const doneLetters = all.filter((s) => s.isLetter && s.done).length;
       saveCurrentShiftToHistory();
+      if (typeof window.recordTimesheetEntry === 'function') {
+        window.recordTimesheetEntry(PRO.shift.startTime, Date.now(), doneBase, doneLetters, PRO.shift.distanceM);
+      }
       PRO.shift.active = false;
+      PRO.shift.startTime = null;
       saveShift();
-      showToast('🏁 تم إنهاء الوردية وحفظها في السجل!');
+      showToast('🏁 تم إنهاء الوردية وحفظها في كشف الساعات الشهري!');
     }
     updateShiftBar();
   };
@@ -1403,7 +1412,7 @@
   };
 
   window.switchProTab = function (tab) {
-    ['tools', 'subs', 'issues', 'report', 'offline'].forEach((t) => {
+    ['tools', 'subs', 'bezirks', 'issues', 'report', 'offline'].forEach((t) => {
       document.getElementById(`proPane_${t}`)?.classList.toggle('hidden', t !== tab);
       const btn = document.getElementById(`proTab_${t}`);
       if (btn) {
@@ -1413,8 +1422,13 @@
       }
     });
     if (tab === 'subs') renderProSubscribersList();
+    if (tab === 'bezirks' && typeof renderBezirksTab === 'function') renderBezirksTab();
     if (tab === 'issues') renderProIssuesList();
-    if (tab === 'report') renderProReportTab();
+    if (tab === 'report') {
+      renderProReportTab();
+      if (typeof renderTimesheetUI === 'function') renderTimesheetUI();
+      if (typeof renderStreetAnalyticsUI === 'function') renderStreetAnalyticsUI();
+    }
   };
 
   function renderProSubscribersList() {
