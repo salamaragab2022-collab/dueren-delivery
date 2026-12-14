@@ -1679,7 +1679,8 @@
 
       const exBanner = document.getElementById('excludedBannerText');
       if (exBanner && window.EXCLUDED) {
-        exBanner.innerHTML = `<span>🚫 مستبعد (لا توزع): </span><span class="font-latin font-black" dir="ltr">${EXCLUDED.address}</span> <span>(${EXCLUDED.subscriber}) — ${EXCLUDED.note}</span>`;
+        const lbl = typeof tr === 'function' ? tr('🚫 مستبعد (لا توزع): ', '🚫 Ausgeschlossen (keine Zustellung): ') : '🚫 مستبعد (لا توزع): ';
+        exBanner.innerHTML = `<span>${lbl}</span><span class="font-latin font-black" dir="ltr">${EXCLUDED.address}</span> <span>(${EXCLUDED.subscriber})</span>`;
       }
 
       // Home Marker (🏠)
@@ -2021,12 +2022,13 @@
         header.style.backgroundColor = '#1a73e8';
         navBox.style.color = '#1a73e8';
         navDoneBtn.style.color = '#1a73e8';
+        const isDe = window.PRO3 && PRO3.lang === 'de';
         document.getElementById('navHnr').textContent = '🎉';
-        document.getElementById('navBadge').textContent = 'تم';
-        document.getElementById('navDirectionLabel').textContent = 'اكتملت الجولة';
-        document.getElementById('navDistTime').textContent = '32 بيت';
-        document.getElementById('navStreet').textContent = 'تم توزيع جميع الجرائد والجوابات!';
-        document.getElementById('navMeta').textContent = `العودة إلى المنزل: ${HOME ? HOME.address : ''}`;
+        document.getElementById('navBadge').textContent = isDe ? 'Fertig' : 'تم';
+        document.getElementById('navDirectionLabel').textContent = isDe ? 'Tour abgeschlossen' : 'اكتملت الجولة';
+        document.getElementById('navDistTime').textContent = `${BASE_STOPS.length} ${isDe ? 'Häuser' : 'بيت'}`;
+        document.getElementById('navStreet').textContent = isDe ? 'Alle Zeitungen & Briefe zugestellt!' : 'تم توزيع جميع الجرائد والجوابات!';
+        document.getElementById('navMeta').textContent = `${isDe ? 'Rückweg nach Hause: ' : 'العودة إلى المنزل: '}${HOME ? HOME.address : ''}`;
         document.getElementById('navNote').classList.add('hidden');
         currentNavTarget = null;
         if (nextConnectorLine) {
@@ -2075,9 +2077,12 @@
       navBox.style.color = themeHex;
       navDoneBtn.style.color = themeHex;
 
+      const isDeNav = window.PRO3 && PRO3.lang === 'de';
       document.getElementById('navHnr').textContent = target.hnr;
-      document.getElementById('navBadge').textContent = isLtr ? 'جواب ✉️' : `#${target.id}`;
-      document.getElementById('navDirectionLabel').textContent = userPos ? '🎯 الأقرب لموقعك' : '⬆️ المحطة التالية';
+      document.getElementById('navBadge').textContent = isLtr ? (isDeNav ? 'Brief ✉️' : 'جواب ✉️') : `#${target.id}`;
+      document.getElementById('navDirectionLabel').textContent = userPos
+        ? (isDeNav ? '🎯 Nächstes Ziel' : '🎯 الأقرب لموقعك')
+        : (isDeNav ? '⬆️ Nächster Halt' : '⬆️ المحطة التالية');
       const tMode = typeof getActiveTravelMode === 'function' ? getActiveTravelMode() : { speedMpm: 75, ar: 'مشي', de: 'Zu Fuß' };
       const mins = Math.max(1, Math.round(bestD / tMode.speedMpm));
       const isDe = window.PRO3 && PRO3.lang === 'de';
@@ -2208,8 +2213,17 @@
       const totalDone = doneBaseCount + doneLettersCount;
       const pct = totalItems > 0 ? Math.round((totalDone / totalItems) * 100) : 0;
 
-      document.getElementById('progressSummary').textContent = `${doneBaseCount} / ${activeBase.length} جريدة أساسية (${pct}%)`;
-      document.getElementById('lettersSummary').textContent = `${doneLettersCount} / ${tempLetters.length} جوابات مؤقتة`;
+      const isDeList = window.PRO3 && PRO3.lang === 'de';
+      document.getElementById('progressSummary').textContent = isDeList
+        ? `${doneBaseCount} / ${activeBase.length} Stamm-Zeitungen (${pct}%)`
+        : `${doneBaseCount} / ${activeBase.length} جريدة أساسية (${pct}%)`;
+      document.getElementById('lettersSummary').textContent = isDeList
+        ? `${doneLettersCount} / ${tempLetters.length} Zusatzbriefe`
+        : `${doneLettersCount} / ${tempLetters.length} جوابات مؤقتة`;
+      const exBanner2 = document.getElementById('excludedBannerText');
+      if (exBanner2 && window.EXCLUDED) {
+        exBanner2.innerHTML = `<span>${isDeList ? '🚫 Ausgeschlossen (keine Zustellung): ' : '🚫 مستبعد (لا توزع): '}</span><span class="font-latin font-black" dir="ltr">${EXCLUDED.address}</span> <span>(${EXCLUDED.subscriber})</span>`;
+      }
       document.getElementById('progFill').style.width = `${pct}%`;
       document.getElementById('letterTabCount').textContent = tempLetters.length;
 
@@ -2252,7 +2266,7 @@
 
       const listEl = document.getElementById('cardsList');
       if (filtered.length === 0) {
-        listEl.innerHTML = `<div class="text-center py-8 text-xs font-bold" style="color: var(--muted);">لا توجد عناوين مطابقة في هذا القسم</div>`;
+        listEl.innerHTML = `<div class="text-center py-8 text-xs font-bold" style="color: var(--muted);">${isDeList ? 'Keine passenden Adressen in diesem Bereich' : 'لا توجد عناوين مطابقة في هذا القسم'}</div>`;
         return;
       }
 
@@ -2263,16 +2277,16 @@
             userPos && item.lat
               ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-blue-50 text-[#1a73e8] border border-blue-200">${Math.round(
                   distMeters(userPos.lat, userPos.lng, item.lat, item.lng)
-                )} م</span>`
+                )} ${isDeList ? 'm' : 'م'}</span>`
               : '';
           const gUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
             item.street + ' ' + item.hnr + ', 52353 Düren'
           )}&travelmode=walking`;
 
           const prodBadge = item.paused
-            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-slate-500 text-white">🏖️ إجازة حتى ${item.pauseUntil}</span>`
+            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-slate-500 text-white">🏖️ ${isDeList ? 'Urlaub bis' : 'إجازة حتى'} ${item.pauseUntil}</span>`
             : item.isLetter
-            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black ${item.urgent ? 'bg-red-800 animate-pulse' : 'bg-[#d93025]'} text-white">${item.urgent ? '🚨 جواب مهم' : '✉️ جواب مؤقت'}</span>`
+            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black ${item.urgent ? 'bg-red-800 animate-pulse' : 'bg-[#d93025]'} text-white">${item.urgent ? (isDeList ? '🚨 Einschreiben' : '🚨 جواب مهم') : (isDeList ? '✉️ Zusatzbrief' : '✉️ جواب مؤقت')}</span>`
             : item.count > 1
             ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-400 text-slate-950 font-latin">⚠️ ${item.prod} (2x)</span>`
             : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border font-latin" style="background-color: var(--surface-2); border-color: var(--border);">${item.prod}</span>`;
@@ -2329,7 +2343,7 @@
                       : 'bg-slate-100 hover:bg-[#1e8e3e] hover:text-white text-slate-800 border border-slate-300'
                   }"
                 >
-                  ${item.done ? 'تم ✓' : 'تسليم'}
+                  ${item.done ? (isDeList ? 'Erledigt ✓' : 'تم ✓') : (isDeList ? 'Zustellen' : 'تسليم')}
                 </button>
                 <div class="flex items-center justify-end gap-1 flex-wrap">
                   ${
