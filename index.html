@@ -30,9 +30,10 @@
   <!-- Tesseract OCR (CDN primary + Local fallback, Zero AI Credits) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
-  <!-- Encrypted Subscriber Data & Pro Features Module -->
+  <!-- Encrypted Subscriber Data & Pro Features Modules -->
   <script src="./encrypted-data.js"></script>
   <script src="./pro-features.js"></script>
+  <script src="./pro-suite-v2.js"></script>
 
   <style>
     :root {
@@ -495,6 +496,24 @@
 
         <button
           type="button"
+          id="weatherPill"
+          onclick="fetchDuerenWeather()"
+          class="hidden shrink-0 bg-sky-50 text-sky-900 border border-sky-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
+          title="طقس Düren الفجري المباشر"
+        ></button>
+
+        <button
+          type="button"
+          onclick="openProToolsModal('bezirks')"
+          class="shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
+          title="التبديل بين المناطق (Multi-Bezirk)"
+        >
+          <span>🏘️</span>
+          <span id="activeBezirkPillText" class="font-latin">ZU01055</span>
+        </button>
+
+        <button
+          type="button"
           onclick="optimizeRouteNow()"
           class="shrink-0 bg-blue-600 text-white border border-blue-700 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition active:scale-95"
           title="ترتيب أقصر مسار تلقائياً"
@@ -648,13 +667,17 @@
         </button>
       </div>
 
-      <!-- Live Shift Timer, Pace & ETA Bar (Feature #8) -->
+      <!-- Deadline Guard Warning Banner (06:00) -->
+      <div id="deadlineGuardBanner" class="hidden bg-red-600 text-white px-3 py-1.5 text-[11px] font-black text-center shrink-0 animate-pulse"></div>
+
+      <!-- Live Shift Timer, Pace, Personal Best & ETA Bar -->
       <div id="shiftLiveBar" class="px-3 py-1.5 border-b flex items-center justify-between gap-1.5 text-[11px] font-extrabold shrink-0" style="background-color: var(--surface-2); border-color: var(--border);">
         <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
           <span>⏱️ <span id="shiftTimeVal" class="font-latin">00:00</span></span>
           <span>⚡ <span id="shiftPaceVal" class="font-latin">--</span></span>
           <span>🚶 <span id="shiftDistVal" class="font-latin">0 م</span></span>
           <span class="text-[#137333]">🏁 <span id="shiftEtaVal" class="font-latin">--:--</span></span>
+          <span id="personalBestBadge" class="hidden px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-black"></span>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button type="button" id="shiftStartBtn" onclick="toggleShiftTimer()" class="px-2 py-0.5 rounded-full bg-[#137333] text-white text-[10px] font-black">▶️ ابدأ</button>
@@ -725,6 +748,9 @@
           </button>
           <button type="button" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-extrabold border" style="background-color: var(--surface-2); border-color: var(--border); color: var(--muted);" onclick="setFilter('paused', this)">
             🏖️ إجازة
+          </button>
+          <button type="button" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-extrabold border" style="background-color: var(--surface-2); border-color: var(--border); color: var(--muted);" onclick="setFilter('skipped', this)">
+            ⏭️ مؤجّل (<span id="skippedCountBadge">0</span>)
           </button>
         </div>
       </div>
@@ -942,8 +968,9 @@
       <div class="px-3 py-2 border-b flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0" style="border-color: var(--border);">
         <button type="button" id="proTab_tools" onclick="switchProTab('tools')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-black bg-[#137333] text-white">⚡ الأدوات</button>
         <button type="button" id="proTab_subs" onclick="switchProTab('subs')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">🏠 المشتركين</button>
+        <button type="button" id="proTab_bezirks" onclick="switchProTab('bezirks')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">🏘️ المناطق</button>
         <button type="button" id="proTab_issues" onclick="switchProTab('issues')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">🛡️ المشاكل</button>
-        <button type="button" id="proTab_report" onclick="switchProTab('report')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">📊 التقرير</button>
+        <button type="button" id="proTab_report" onclick="switchProTab('report')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">📊 الساعات والتقرير</button>
         <button type="button" id="proTab_offline" onclick="switchProTab('offline')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">💾 أوفلاين ونسخ</button>
       </div>
 
@@ -979,6 +1006,14 @@
             <input type="checkbox" id="autoCheckinToggle" onchange="toggleAutoCheckinSetting(this.checked)" class="w-5 h-5 accent-[#137333]" />
           </label>
 
+          <div class="flex items-center justify-between gap-2 p-3 rounded-xl border" style="background: var(--surface-2); border-color: var(--border);">
+            <div>
+              <div class="text-xs font-black">⏰ حارس الميعاد النهائي (Deadline Guard)</div>
+              <div class="text-[11px]" style="color: var(--muted);">ينبهك بدري لو سرعتك هتأخرك عن الميعاد</div>
+            </div>
+            <input type="time" value="06:00" onchange="setDeadlineTarget(this.value)" class="px-2 py-1 rounded-lg border text-xs font-latin font-black" style="background: var(--surface); border-color: var(--border);" />
+          </div>
+
           <button type="button" onclick="lockAppNow()" class="w-full py-2.5 rounded-xl bg-red-600 text-white text-xs font-black">
             🔒 قفل التطبيق الآن بكلمة السر
           </button>
@@ -1009,6 +1044,19 @@
           <div id="proSubsList" class="space-y-2"></div>
         </div>
 
+        <!-- TAB 2B: MULTI-BEZIRK SWITCHER -->
+        <div id="proPane_bezirks" class="hidden space-y-3">
+          <div class="p-3 rounded-xl border space-y-2" style="background: var(--surface-2); border-color: var(--border);">
+            <div class="text-xs font-black">➕ إضافة منطقة جديدة (Vertretung)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <input type="text" id="newBezirkCodeIn" dir="ltr" placeholder="ZU01056" class="px-2.5 py-1.5 rounded-xl border text-xs font-latin font-bold" style="background: var(--surface); border-color: var(--border);" />
+              <input type="text" id="newBezirkNameIn" placeholder="اسم المنطقة" class="col-span-2 px-2.5 py-1.5 rounded-xl border text-xs font-bold" style="background: var(--surface); border-color: var(--border);" />
+            </div>
+            <button type="button" onclick="createNewBezirk()" class="w-full py-2 rounded-xl bg-[#137333] text-white text-xs font-black">➕ إنشاء والتبديل إليها</button>
+          </div>
+          <div id="bezirksListEl" class="space-y-2"></div>
+        </div>
+
         <!-- TAB 3: ISSUES LOG (REKLAMATION SHIELD) -->
         <div id="proPane_issues" class="hidden space-y-2.5">
           <div class="text-xs p-2.5 rounded-xl border" style="background: var(--surface-2); border-color: var(--border); color: var(--muted);">
@@ -1017,8 +1065,30 @@
           <div id="proIssuesList" class="space-y-2"></div>
         </div>
 
-        <!-- TAB 4: SHIFT REPORT & HISTORY -->
+        <!-- TAB 4: STUNDENZETTEL, STREET ANALYTICS & SHIFT REPORT -->
         <div id="proPane_report" class="hidden space-y-3">
+          <!-- Monthly Timesheet (Stundenzettel) -->
+          <div class="p-3 rounded-xl border space-y-2" style="background: var(--surface-2); border-color: var(--border);">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-black">📄 كشف الساعات الشهري (Stundenzettel)</div>
+              <input type="month" id="timesheetMonthInput" onchange="renderTimesheetUI()" class="px-2 py-1 rounded-lg border text-xs font-latin font-bold" style="background: var(--surface); border-color: var(--border);" />
+            </div>
+            <div id="timesheetMonthSummary" class="text-[11px] font-extrabold text-[#137333]"></div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="exportStundenzettelCSV()" class="py-2 rounded-xl bg-[#137333] text-white text-xs font-black">⬇️ تصدير Excel / CSV</button>
+              <button type="button" onclick="printStundenzettel()" class="py-2 rounded-xl bg-slate-800 text-white text-xs font-black">🖨️ طباعة / PDF للشركة</button>
+            </div>
+            <div id="timesheetRowsList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+          </div>
+
+          <!-- Street Analytics -->
+          <div class="space-y-1.5">
+            <div class="text-xs font-black">📊 إحصائيات سرعة الشوارع (الأبطأ والأسرع):</div>
+            <div id="streetAnalyticsList" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Daily Report -->
+          <div class="text-xs font-black">📝 تقرير اليوم السريع:</div>
           <pre id="proReportPreview" class="p-3 rounded-xl border text-xs font-bold whitespace-pre-wrap leading-relaxed" style="background: var(--surface-2); border-color: var(--border);"></pre>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="copyShiftReport()" class="py-2.5 rounded-xl bg-[#1a73e8] text-white text-xs font-black shadow">📋 نسخ التقرير</button>
@@ -1171,6 +1241,23 @@
 
   <!-- Hidden Mailbox Photo Input -->
   <input type="file" id="mailboxPhotoInput" accept="image/*" capture="environment" class="hidden" onchange="handleMailboxPhotoSelected(event)" />
+
+  <!-- Per-House Delivery History Modal -->
+  <div id="houseHistModal" class="fixed inset-0 z-[2320] hidden items-center justify-center bg-black/75 p-4">
+    <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-sm rounded-2xl border p-4 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <span id="houseHistTitle" class="text-sm font-black">🕒 سجل البيت</span>
+        <button type="button" onclick="document.getElementById('houseHistModal').classList.add('hidden')" class="w-7 h-7 rounded-full bg-slate-200 text-slate-900 font-black text-xs">✕</button>
+      </div>
+      <div id="houseHistBody" class="max-h-72 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- 5-Second Undo Toast Bar (Swipe & Tap Delivery) -->
+  <div id="undoBar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[2400] bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-2xl items-center gap-3 text-xs font-black border border-white/20">
+    <span id="undoBarText">✓ تم التسليم</span>
+    <button type="button" onclick="triggerUndoDelivery()" class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-black active:scale-95">↩️ تراجع</button>
+  </div>
 
   <!-- Toast Notification Banner -->
   <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[2200] hidden bg-[#202124] text-white px-4 py-2 rounded-full shadow-2xl text-xs font-extrabold text-center max-w-[92vw]"></div>
@@ -1666,6 +1753,7 @@
 
     function toggleBaseStop(id) {
       let nowDone = false;
+      const stop = BASE_STOPS.find((s) => s.id === id);
       if (baseDone[id]) {
         delete baseDone[id];
       } else {
@@ -1675,6 +1763,9 @@
       }
       localStorage.setItem(BASE_DONE_KEY, JSON.stringify(baseDone));
       if (typeof onProDeliveryEvent === 'function') onProDeliveryEvent(nowDone);
+      if (nowDone && stop && typeof recordHouseDelivery === 'function') {
+        recordHouseDelivery(`base_${id}`, stop.street);
+      }
       rebuildMarkersAndUI();
     }
 
@@ -1684,6 +1775,9 @@
       item.done = !item.done;
       localStorage.setItem(TEMP_LETTERS_KEY, JSON.stringify(tempLetters));
       if (typeof onProDeliveryEvent === 'function') onProDeliveryEvent(item.done);
+      if (item.done && typeof recordHouseDelivery === 'function') {
+        recordHouseDelivery(item.id, item.street);
+      }
       rebuildMarkersAndUI();
     }
 
@@ -1775,7 +1869,9 @@
 
     function updateTopNavCard() {
       const all = getAllUnifiedStops();
-      const remaining = all.filter((s) => !s.done && !s.paused && s.lat && s.lng);
+      const allRemaining = all.filter((s) => !s.done && !s.paused && s.lat && s.lng);
+      const nonSkipped = allRemaining.filter((s) => !(typeof isStopSkipped === 'function' && isStopSkipped(s.uid)));
+      const remaining = nonSkipped.length > 0 ? nonSkipped : allRemaining;
       const header = document.getElementById('navHeader');
       const navBox = document.getElementById('navBox');
       const navDoneBtn = document.getElementById('navDoneBtn');
@@ -1992,6 +2088,8 @@
 
       const q = searchQuery.trim().toLowerCase();
       const filtered = unified.filter((item) => {
+        const skipped = typeof isStopSkipped === 'function' && isStopSkipped(item.uid);
+        if (currentFilter === 'skipped') return skipped && !item.done;
         if (currentFilter === 'paused') return !!item.paused;
         if (item.paused && currentFilter !== 'all') return false;
         if (currentFilter === 'remaining' && item.done) return false;
@@ -2033,6 +2131,7 @@
             : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border font-latin" style="background-color: var(--surface-2); border-color: var(--border);">${item.prod}</span>`;
 
           const hasPhoto = window.PRO && PRO.mailboxPhotos[item.uid];
+          const isSkipped = typeof isStopSkipped === 'function' && isStopSkipped(item.uid);
           const safeAddr = `${item.street} ${item.hnr}`.replace(/'/g, '');
           const safeSub = `${item.subscriber}`.replace(/'/g, '');
 
@@ -2043,10 +2142,14 @@
 
           return `
             <div
+              data-swipe-uid="${item.uid}"
+              data-swipe-id="${item.id || 0}"
+              data-swipe-letter="${item.isLetter ? '1' : '0'}"
+              data-swipe-label="${safeAddr}"
               style="background-color: var(--surface); border-color: var(--border);"
               class="rounded-2xl p-2.5 border flex items-center justify-between gap-2.5 shadow-sm transition ${
                 item.done ? 'opacity-55' : ''
-              } ${item.isLetter ? 'border-r-4 border-r-[#d93025]' : item.special ? 'border-r-4 border-r-amber-400' : ''}"
+              } ${isSkipped ? 'border-r-4 border-r-purple-500' : item.isLetter ? 'border-r-4 border-r-[#d93025]' : item.special ? 'border-r-4 border-r-amber-400' : ''}"
             >
               <div class="flex items-start gap-2.5 flex-1 min-w-0 cursor-pointer" onclick="focusItem('${item.uid}', ${item.lat}, ${item.lng}, ${item.isLetter}, ${item.id || 0})">
                 <div class="min-w-[48px] h-[48px] px-1 rounded-xl text-white flex flex-col items-center justify-center font-black shrink-0 shadow-sm" style="background-color: ${
@@ -2081,7 +2184,13 @@
                 >
                   ${item.done ? 'تم ✓' : 'تسليم'}
                 </button>
-                <div class="flex items-center justify-end gap-1">
+                <div class="flex items-center justify-end gap-1 flex-wrap">
+                  ${
+                    !item.done
+                      ? `<button type="button" onclick="toggleSkipStop('${item.uid}')" class="px-1.5 py-0.5 rounded-lg ${isSkipped ? 'bg-purple-600 text-white' : 'border'} text-[11px]" style="${isSkipped ? '' : 'border-color: var(--border);'}" title="تأجيل لآخر الجولة">⏭️</button>`
+                      : ''
+                  }
+                  <button type="button" onclick="openHouseHistoryModal('${item.uid}', '${safeAddr}')" class="px-1.5 py-0.5 rounded-lg border text-[11px]" style="border-color: var(--border);" title="سجل تسليم هذا البيت (آخر 7 أيام)">🕒</button>
                   ${
                     hasPhoto
                       ? `<button type="button" onclick="viewMailboxPhoto('${item.uid}', '${safeAddr}')" class="px-1.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px]" title="عرض صورة الصندوق">🖼️</button>`
