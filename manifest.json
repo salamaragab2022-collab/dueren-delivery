@@ -1,0 +1,27 @@
+{
+  "name": "خريطة توزيع الجرائد والجوابات — Düren ZU01055",
+  "short_name": "Düren ZU01055",
+  "description": "تطبيق توزيع الجرائد والجوابات في Düren-Arnoldsweiler (Bezirk ZU01055) مع تتبع GPS حي وماسح جوابات بالكاميرا.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "theme_color": "#137333",
+  "background_color": "#f8f9fa",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
