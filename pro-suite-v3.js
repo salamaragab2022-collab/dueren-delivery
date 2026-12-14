@@ -83,93 +83,210 @@
   }
 
   // --------------------------------------------------------------------------
-  // 2. FULL BILINGUAL AR / DE SWITCH (PERSISTED)
+  // 2. FULL BILINGUAL AR / DE ENGINE (100% OF APP UI + DYNAMIC CONTENT)
   // --------------------------------------------------------------------------
-  const UI_STRINGS = {
-    ar: {
-      navDoneBtn: '✓ تم — التالي',
-      scanLetterBtn: 'تصوير جواب',
-      sheetScanBtn: 'ورقة التغييرات',
-      routeBtn: 'ترتيب المسار',
-      voiceBtn: 'صوت',
-      compassBtn: 'بوصلة',
-      wakeBtn: 'منع القفل',
-      gloveBtn: 'وضع الفجر',
-      torchBtn: 'كشاف',
-      toolsBtn: 'أدوات احترافية',
-      newDayBtn: 'يوم جديد',
-      lockBtn: 'قفل',
-      simBtn: 'محاكاة موقع',
-      searchPlaceholder: 'ابحث بالشارع، رقم البيت (1a, 10)، أو اسم المشترك...',
-      tabAll: 'الكل',
-      tabRem: 'المتبقي',
-      tabBase: '🗞️ الأساسية',
-      tabSpecial: '⚠️ تنبيهات',
-      tabPaused: '🏖️ إجازة',
-      proTitle: '⚙️ الأدوات الاحترافية (Düren Pro)',
-      langBadge: 'DE',
-    },
-    de: {
-      navDoneBtn: '✓ Erledigt — Weiter',
-      scanLetterBtn: 'Brief scannen',
-      sheetScanBtn: 'Änderungsliste',
-      routeBtn: 'Route optimieren',
-      voiceBtn: 'Sprache',
-      compassBtn: 'Kompass',
-      wakeBtn: 'Display an',
-      gloveBtn: 'Nachtmodus',
-      torchBtn: 'Licht',
-      toolsBtn: 'Pro-Tools',
-      newDayBtn: 'Neuer Tag',
-      lockBtn: 'Sperren',
-      simBtn: 'Simulation',
-      searchPlaceholder: 'Suche nach Straße, Hausnr. (1a, 10) oder Name...',
-      tabAll: 'Alle',
-      tabRem: 'Offen',
-      tabBase: '🗞️ Stamm',
-      tabSpecial: '⚠️ Hinweise',
-      tabPaused: '🏖️ Urlaub',
-      proTitle: '⚙️ Zusteller Pro-Tools (Düren)',
-      langBadge: 'AR',
-    },
+  window.tr = function (ar, de) {
+    return (window.PRO3 && PRO3.lang === 'de') ? de : ar;
   };
+
+  // Exact phrase dictionary for every static label, button, modal, and placeholder
+  const AR_TO_DE = [
+    ['تطبيق التوزيع المحمي', 'Geschützte Zusteller-App'],
+    ['بيانات المشتركين مشفّرة بالكامل (AES-256) — أدخل كلمة السر للفتح', 'Abonnentendaten sind AES-256 verschlüsselt — Passwort eingeben'],
+    ['أدخل كلمة السر...', 'Passwort eingeben...'],
+    ['تذكرني على هذا الجهاز', 'Auf diesem Gerät angemeldet bleiben'],
+    ['🔓 فتح التطبيق', '🔓 App entsperren'],
+    ['🔦 إطفاء الكشاف', '🔦 Taschenlampe ausschalten'],
+    ['🎯 وصلت للبيت!', '🎯 Haus erreicht!'],
+    ['✓ تم التسليم الآن', '✓ Jetzt zugestellt'],
+    ['⚠️ مشكلة', '⚠️ Problem'],
+    ['✓ تم — التالي', '✓ Erledigt — Weiter'],
+    ['بدون نت', 'Offline'],
+    ['🔔 تنبيه اقتراب خاص', '🔔 Besonderer Zustellhinweis'],
+    ['تصوير جواب', 'Brief scannen'],
+    ['ورقة التغييرات', 'Änderungsliste'],
+    ['ترتيب المسار', 'Route optimieren'],
+    ['صوت', 'Sprache'],
+    ['بوصلة', 'Kompass'],
+    ['منع القفل', 'Display an'],
+    ['وضع الفجر', 'Nachtmodus'],
+    ['كشاف', 'Licht'],
+    ['أدوات احترافية', 'Pro-Tools'],
+    ['محاكاة موقع', 'Simulation'],
+    ['تثبيت التطبيق', 'App installieren'],
+    ['يوم جديد', 'Neuer Tag'],
+    ['قفل', 'Sperren'],
+    ['مسح جواب', 'Brief scannen'],
+    ['موقعه', 'Zeigen'],
+    ['▶️ ابدأ', '▶️ Start'],
+    ['⏹️ إنهاء', '⏹️ Ende'],
+    ['⬆️ تكبير', '⬆️ Liste'],
+    ['⬇️ الخريطة', '⬇️ Karte'],
+    ['ابحث بالشارع، رقم البيت (1a, 10)، أو اسم المشترك...', 'Suche nach Straße, Hausnr. (1a, 10) oder Name...'],
+    ['الكل', 'Alle'],
+    ['المتبقي', 'Offen'],
+    ['✉️ الجوابات (', '✉️ Briefe ('],
+    ['🗞️ الأساسية (32)', '🗞️ Stamm (32)'],
+    ['⚠️ تنبيهات', '⚠️ Hinweise'],
+    ['🏖️ إجازة', '🏖️ Urlaub'],
+    ['⏭️ مؤجّل (', '⏭️ Später ('],
+    ['📷 تصوير جواب (إضافة مؤقتة لليوم فقط)', '📷 Brief scannen (nur für heute)'],
+    ['كاميرا الهاتف', 'Handykamera'],
+    ['معاينة حية', 'Live-Kamera'],
+    ['مسح متتالي (دفعة)', 'Stapel-Scan (mehrere)'],
+    ['إضافة بالصوت', 'Per Sprache'],
+    ['📚 قائمة المسح المتتالي (راجع ثم أضف الكل):', '📚 Stapel-Scan Liste (prüfen & alle hinzufügen):'],
+    ['✓ إضافة كل الجوابات للخريطة', '✓ Alle Briefe zur Karte hinzufügen'],
+    ['ضع الاسم والعنوان داخل الإطار', 'Name & Adresse im Rahmen platzieren'],
+    ['📸 التقاط وقراءة العنوان', '📸 Foto aufnehmen & erkennen'],
+    ['اسم المستلم (Name)', 'Empfänger (Name)'],
+    ['مثال: Müller, Thomas', 'z.B. Müller, Thomas'],
+    ['اسم الشارع (Straße)', 'Straße'],
+    ['رقم البيت (HNr)', 'Hausnr. (HNr)'],
+    ['🚨 جواب مهم / بريد مسجل (Einschreiben — أولوية قصوى)', '🚨 Wichtig / Einschreiben (höchste Priorität)'],
+    ['✓ إضافة الجواب للخريطة الآن', '✓ Brief jetzt zur Karte hinzufügen'],
+    ['بداية يوم جديد (تصفير القائمة)', 'Neuen Arbeitstag starten (Zurücksetzen)'],
+    ['سيتم تصفير علامات التوزيع للعناوين الأساسية الـ 32 مع الإبقاء عليها محفوظة بالكامل.', 'Alle Zustell-Häkchen der Stamm-Adressen werden zurückgesetzt. Die Adressen bleiben gespeichert.'],
+    ['تأكيد وبدء اليوم', 'Bestätigen & starten'],
+    ['إلغاء', 'Abbrechen'],
+    ['⚙️ الأدوات الاحترافية (Düren Pro)', '⚙️ Zusteller Pro-Tools (Düren)'],
+    ['⚡ الأدوات', '⚡ Werkzeuge'],
+    ['🏠 المشتركين', '🏠 Abonnenten'],
+    ['🏘️ المناطق', '🏘️ Bezirke'],
+    ['🛡️ المشاكل', '🛡️ Probleme'],
+    ['📊 الساعات والتقرير', '📊 Stunden & Bericht'],
+    ['💾 أوفلاين ونسخ', '💾 Offline & Backup'],
+    ['ترتيب أقصر مسار (TSP)', 'Kürzeste Route berechnen (TSP)'],
+    ['توجيه صوتي بالسماعة', 'Sprachansage (Kopfhörer)'],
+    ['دوران الخريطة بالبوصلة', 'Karte mit Kompass drehen'],
+    ['منع قفل الشاشة', 'Bildschirm aktiv halten'],
+    ['وضع الفجر والقفازات', 'Nacht- & Handschuhmodus'],
+    ['تشغيل كشاف الموبايل', 'Taschenlampe einschalten'],
+    ['⚡ التسليم التلقائي عند الوصول (5 متر)', '⚡ Auto-Zustellung bei Ankunft (5m)'],
+    ['يعلم البيت "تم" تلقائياً لما توصل على بُعد 5 متر', 'Markiert automatisch als erledigt bei unter 5m Abstand'],
+    ['⏰ حارس الميعاد النهائي (Deadline Guard)', '⏰ Frist-Wächter (Deadline 06:00)'],
+    ['ينبهك بدري لو سرعتك هتأخرك عن الميعاد', 'Warnt rechtzeitig bei drohender Verspätung'],
+    ['🔒 قفل التطبيق الآن بكلمة السر', '🔒 App jetzt mit Passwort sperren'],
+    ['➕ إضافة مشترك جديد', '➕ Neuen Abonnenten hinzufügen'],
+    ['📥 استيراد CSV', '📥 CSV importieren'],
+    ['📥 استيراد قائمة محدثة (الصيغة: Street;Hnr;Name;Prod;Note)', '📥 Liste importieren (Format: Straße;HNr;Name;Produkt;Hinweis)'],
+    ['➕ دمج مع القائمة', '➕ Zur Liste hinzufügen'],
+    ['🔄 استبدال القائمة', '🔄 Liste ersetzen'],
+    ['➕ إضافة منطقة جديدة (Vertretung)', '➕ Neuen Bezirk anlegen (Vertretung)'],
+    ['اسم المنطقة', 'Bezirksname'],
+    ['➕ إنشاء والتبديل إليها', '➕ Erstellen & wechseln'],
+    ['📄 كشف الساعات الشهري (Stundenzettel)', '📄 Monatlicher Stundenzettel'],
+    ['⬇️ تصدير Excel / CSV', '⬇️ Excel / CSV exportieren'],
+    ['🖨️ طباعة / PDF للشركة', '🖨️ Drucken / PDF für Arbeitgeber'],
+    ['📊 إحصائيات سرعة الشوارع (الأبطأ والأسرع):', '📊 Straßen-Geschwindigkeit (Langsamste / Schnellste):'],
+    ['📝 تقرير اليوم السريع:', '📝 Tagesbericht:'],
+    ['📋 نسخ التقرير', '📋 Bericht kopieren'],
+    ['💬 واتساب (عربي)', '💬 WhatsApp (AR)'],
+    ['🇩🇪 إرسال تقرير ألماني رسمي للمدير (واتساب)', '🇩🇪 Offiziellen Bericht senden (WhatsApp DE)'],
+    ['📅 سجل الورديات السابقة:', '📅 Letzte Schichten:'],
+    ['🗺️ تحميل خريطة Düren-Arnoldsweiler للعمل أوفلاين', '🗺️ Karte Düren-Arnoldsweiler offline speichern'],
+    ['اضغط هنا وأنت على الواي فاي لتحميل شوارع المنطقة كلها (زوم 15 إلى 18) عشان الخريطة تشتغل بدون نت نهائياً.', 'Im WLAN antippen, um alle Straßen (Zoom 15–18) für den kompletten Offline-Betrieb zu laden.'],
+    ['⬇️ تحميل خريطة المنطقة الآن', '⬇️ Offline-Karte jetzt herunterladen'],
+    ['💾 النسخ الاحتياطي والاسترجاع (Backup / Restore)', '💾 Datensicherung & Wiederherstellung (Backup)'],
+    ['⬇️ تنزيل نسخة احتياطية', '⬇️ Backup herunterladen'],
+    ['⬆️ استرجاع نسخة', '⬆️ Backup einspielen'],
+    ['♻️ استعادة قائمة الـ 32 مشترك الأصلية', '♻️ Originale 32 Stamm-Adressen wiederherstellen'],
+    ['✏️ تعديل مشترك', '✏️ Abonnent bearbeiten'],
+    ['اسم المشترك', 'Name des Abonnenten'],
+    ['الشارع', 'Straße'],
+    ['رقم البيت', 'Hausnr.'],
+    ['الجريدة', 'Zeitung'],
+    ['العدد', 'Anzahl'],
+    ['المرحلة', 'Etappe'],
+    ['ملاحظة خاصة (اختياري)', 'Zustellhinweis (optional)'],
+    ['مثلاً: الصندوق خلف الباب', 'z.B. Briefkasten hinter der Tür'],
+    ['🏖️ إيقاف مؤقت / إجازة (Urlaub — اختياري)', '🏖️ Urlaub / Unterbrechung (optional)'],
+    ['من تاريخ', 'Von Datum'],
+    ['حتى تاريخ', 'Bis Datum'],
+    ['💾 حفظ المشترك', '💾 Speichern'],
+    ['🛡️ تسجيل مشكلة (إثبات Reklamation)', '🛡️ Problem melden (Reklamations-Nachweis)'],
+    ['سبب المشكلة', 'Grund des Problems'],
+    ['تفاصيل إضافية (اختياري)...', 'Zusätzliche Details (optional)...'],
+    ['📷 إرفاق صورة إثبات (اختياري)', '📷 Beweisfoto anhängen (optional)'],
+    ['💾 حفظ المشكلة مع الوقت وGPS', '💾 Problem mit Zeit & GPS speichern'],
+    ['📄 ماسح ورقة الجرائد اليومية (Änderungsliste)', '📄 Änderungsliste-Scanner (Tagesblätter)'],
+    ['📸 تصوير ورقة بالكاميرا', '📸 Blatt fotografieren'],
+    ['📚 اختيار ورقتين أو أكثر', '📚 2+ Blätter auswählen'],
+    ['📋 العناوين والأسماء المستخرجة (قابلة للتعديل):', '📋 Erkannte Änderungen (bearbeitbar):'],
+    ['➕ إضافة سطر', '➕ Zeile hinzufügen'],
+    ['✓ تطبيق كل التغييرات على الخريطة والقائمة', '✓ Alle Änderungen auf Karte & Liste anwenden'],
+    ['📷 صورة صندوق البريد', '📷 Briefkasten-Foto'],
+    ['🗑️ حذف الصورة', '🗑️ Foto löschen'],
+    ['🕒 سجل البيت', '🕒 Haus-Verlauf'],
+    ['↩️ تراجع', '↩️ Rückgängig'],
+    ['✓ تم التسليم', '✓ Zugestellt'],
+  ];
+
+  const origTextMap = new WeakMap();
+  const origAttrMap = new WeakMap();
+
+  function translateStaticDOM(toGerman) {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || parent.tagName === 'SCRIPT' || parent.tagName === 'STYLE') continue;
+      if (!origTextMap.has(node)) {
+        origTextMap.set(node, node.nodeValue);
+      }
+      const orig = origTextMap.get(node);
+      if (!toGerman) {
+        if (node.nodeValue !== orig) node.nodeValue = orig;
+      } else {
+        let next = orig;
+        for (const [ar, de] of AR_TO_DE) {
+          if (next.includes(ar)) {
+            next = next.split(ar).join(de);
+          }
+        }
+        if (node.nodeValue !== next) node.nodeValue = next;
+      }
+    }
+
+    document.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
+      if (!origAttrMap.has(el)) origAttrMap.set(el, el.getAttribute('placeholder') || '');
+      const orig = origAttrMap.get(el);
+      if (!toGerman) {
+        el.setAttribute('placeholder', orig);
+      } else {
+        let next = orig;
+        for (const [ar, de] of AR_TO_DE) {
+          if (next.includes(ar)) next = next.split(ar).join(de);
+        }
+        el.setAttribute('placeholder', next);
+      }
+    });
+  }
 
   window.toggleAppLanguage = function () {
     PRO3.lang = PRO3.lang === 'ar' ? 'de' : 'ar';
     try { localStorage.setItem(K3.LANG, PRO3.lang); } catch (e) {}
     applyLanguageUI(true);
     if (typeof rebuildMarkersAndUI === 'function') rebuildMarkersAndUI();
+    if (typeof renderSheetRowsUI === 'function') renderSheetRowsUI();
   };
 
   function applyLanguageUI(notify) {
     const isDe = PRO3.lang === 'de';
-    const t = UI_STRINGS[PRO3.lang];
     document.documentElement.lang = PRO3.lang;
     document.documentElement.dir = isDe ? 'ltr' : 'rtl';
+    document.title = isDe
+      ? 'Zusteller-Karte — Düren ZU01055'
+      : 'خريطة جوجل لتوزيع الجرائد والجوابات — Düren ZU01055';
 
-    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-    setText('navDoneBtn', t.navDoneBtn);
-    setText('langPillText', t.langBadge);
-    setText('lblScanLetter', t.scanLetterBtn);
-    setText('lblSheetScan', t.sheetScanBtn);
-    setText('lblOptimizeRoute', t.routeBtn);
-    setText('lblVoicePill', t.voiceBtn);
-    setText('lblCompassPill', t.compassBtn);
-    setText('lblWakePill', t.wakeBtn);
-    setText('lblGlovePill', t.gloveBtn);
-    setText('lblTorchPill', t.torchBtn);
-    setText('lblProTools', t.toolsBtn);
-    setText('lblNewDay', t.newDayBtn);
-    setText('lblLockApp', t.lockBtn);
-    setText('proModalTitle', t.proTitle);
+    const langBadge = document.getElementById('langPillText');
+    if (langBadge) langBadge.textContent = isDe ? 'AR' : 'DE';
 
-    const searchIn = document.getElementById('searchInput');
-    if (searchIn) searchIn.placeholder = t.searchPlaceholder;
-
+    translateStaticDOM(isDe);
     applyTravelModeUI(false);
 
     if (notify) {
-      showToast(isDe ? '🌐 Sprache auf Deutsch (DE) umgestellt' : '🌐 تم تحويل اللغة إلى العربية (AR)');
+      showToast(isDe ? '🌐 Sprache komplett auf Deutsch (DE) umgestellt' : '🌐 تم تحويل التطبيق بالكامل إلى العربية (AR)');
     }
   }
 
