@@ -30,6 +30,10 @@
   <!-- Tesseract OCR (CDN primary + Local fallback, Zero AI Credits) -->
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
+  <!-- Encrypted Subscriber Data & Pro Features Module -->
+  <script src="./encrypted-data.js"></script>
+  <script src="./pro-features.js"></script>
+
   <style>
     :root {
       --g-blue: #1a73e8;
@@ -242,9 +246,116 @@
     /* Hide Scrollbars cleanly */
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Glove & Early-Morning Night Mode (Feature #6) */
+    body.glove-mode #navDoneBtn {
+      padding: 0.9rem 1.35rem !important;
+      font-size: 1rem !important;
+    }
+    body.glove-mode #navHnr {
+      font-size: 1.5rem !important;
+    }
+    body.glove-mode #cardsList button {
+      min-height: 44px;
+      font-size: 0.9rem !important;
+      padding-left: 1rem !important;
+      padding-right: 1rem !important;
+    }
+    body.glove-mode .filter-chip {
+      padding: 0.45rem 0.9rem !important;
+      font-size: 0.85rem !important;
+    }
+
+    /* Compass heading arrow on blue dot */
+    .user-heading-arrow {
+      position: absolute;
+      top: -11px;
+      left: 50%;
+      margin-left: -6px;
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-bottom: 10px solid #1a73e8;
+      transform-origin: 6px 20px;
+      pointer-events: none;
+    }
   </style>
 </head>
 <body>
+
+  <!-- =========================================================
+       0. PASSWORD LOCK SCREEN (AES-256 ENCRYPTED DATA)
+       ========================================================= -->
+  <div id="lockScreen" class="fixed inset-0 z-[5000] bg-gradient-to-br from-[#0f172a] via-[#137333] to-[#0b3d1e] flex items-center justify-center p-4">
+    <form onsubmit="submitPasswordUnlock(event)" class="w-full max-w-sm bg-white/95 backdrop-blur-md text-slate-900 rounded-3xl p-6 shadow-2xl space-y-4 border border-white/40">
+      <div class="text-center space-y-1.5">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-[#137333] text-white flex items-center justify-center text-3xl shadow-lg">🔒</div>
+        <h1 class="text-lg font-black text-slate-900">تطبيق التوزيع المحمي</h1>
+        <p class="text-xs font-bold text-slate-500">بيانات المشتركين مشفّرة بالكامل (AES-256) — أدخل كلمة السر للفتح</p>
+      </div>
+
+      <div class="space-y-2">
+        <input
+          type="password"
+          id="lockPassInput"
+          autocomplete="current-password"
+          placeholder="أدخل كلمة السر..."
+          class="w-full px-4 py-3 rounded-2xl border-2 border-slate-200 focus:border-[#137333] focus:outline-none text-center text-base font-black tracking-wider bg-slate-50"
+          autofocus
+        />
+        <div id="lockErrorMsg" class="hidden text-xs font-extrabold text-red-600 text-center"></div>
+      </div>
+
+      <label class="flex items-center justify-center gap-2 text-xs font-bold text-slate-600 cursor-pointer">
+        <input type="checkbox" id="lockRememberCheck" checked class="w-4 h-4 accent-[#137333]" />
+        <span>تذكرني على هذا الجهاز</span>
+      </label>
+
+      <button
+        type="submit"
+        id="lockSubmitBtn"
+        class="w-full py-3.5 rounded-2xl bg-[#137333] hover:bg-emerald-800 active:scale-95 text-white text-sm font-black shadow-lg transition"
+      >
+        🔓 فتح التطبيق
+      </button>
+    </form>
+  </div>
+
+  <!-- Screen-Torch Fallback Overlay (Feature #7) -->
+  <div id="screenTorchOverlay" class="hidden fixed inset-0 z-[4500] bg-white flex flex-col items-center justify-end pb-14">
+    <button type="button" onclick="toggleFlashlight()" class="px-8 py-4 rounded-full bg-slate-900 text-white text-base font-black shadow-2xl active:scale-95">
+      🔦 إطفاء الكشاف
+    </button>
+  </div>
+
+  <!-- Auto-Arrival One-Tap Big Overlay (Feature #4) -->
+  <div id="arrivalOverlay" class="hidden fixed inset-x-3 bottom-3 z-[3500] max-w-md mx-auto bg-slate-950/95 text-white border-2 border-emerald-400 rounded-3xl p-4 shadow-2xl space-y-3">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="arrHnr" class="min-w-[56px] h-[56px] px-2 rounded-2xl bg-emerald-500 text-slate-950 font-latin text-2xl font-black flex items-center justify-center shrink-0">1a</div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-black text-emerald-300 flex items-center gap-1.5">
+            <span>🎯 وصلت للبيت!</span>
+            <span id="arrDist" class="px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 font-latin">6 م</span>
+          </div>
+          <div id="arrStreet" class="font-latin text-base font-black truncate" dir="ltr" style="text-align:right;"></div>
+          <div id="arrSub" class="text-xs text-slate-300 truncate"></div>
+        </div>
+      </div>
+      <button type="button" onclick="dismissArrivalOverlay()" class="w-8 h-8 rounded-full bg-white/15 text-xs font-black shrink-0">✕</button>
+    </div>
+    <div id="arrNote" class="hidden p-2 rounded-xl bg-amber-400 text-slate-950 text-xs font-black"></div>
+    <img id="arrMailboxPhoto" class="hidden w-full max-h-36 object-cover rounded-xl border border-white/20" alt="مكان صندوق البريد" />
+    <div class="grid grid-cols-3 gap-2">
+      <button type="button" onclick="completeCurrentNavStop(); dismissArrivalOverlay();" class="col-span-2 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 text-base font-black shadow-lg">
+        ✓ تم التسليم الآن
+      </button>
+      <button type="button" onclick="if(currentNavTarget) openIssueModal(currentNavTarget.uid, currentNavTarget.street + ' ' + currentNavTarget.hnr, currentNavTarget.subscriber); dismissArrivalOverlay();" class="py-3.5 rounded-2xl bg-red-600/90 active:scale-95 text-white text-xs font-black">
+        ⚠️ مشكلة
+      </button>
+    </div>
+  </div>
 
   <!-- =========================================================
        1. GOOGLE MAPS TOP TURN-BY-TURN NAVIGATION HEADER
@@ -254,8 +365,8 @@
       <div class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer" onclick="focusNextStop()">
         <!-- House Number & Distance Box -->
         <div class="bg-white text-[#137333] id-box rounded-2xl min-w-[60px] h-[52px] px-2 flex flex-col items-center justify-center shadow shrink-0" id="navBox" dir="ltr">
-          <span class="font-latin text-lg font-black leading-none" id="navHnr">1a</span>
-          <span class="font-latin text-[10px] font-extrabold text-slate-600 mt-1" id="navBadge">#1</span>
+          <span class="font-latin text-lg font-black leading-none" id="navHnr">--</span>
+          <span class="font-latin text-[10px] font-extrabold text-slate-600 mt-1" id="navBadge">#--</span>
         </div>
 
         <!-- Street, Subscriber & Distance Info -->
@@ -267,10 +378,10 @@
             <span id="offlineBadge" class="hidden px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 text-[9px] font-black">بدون نت</span>
           </div>
           <div class="font-latin text-base sm:text-lg font-black truncate leading-tight" id="navStreet" dir="ltr" style="text-align:right;">
-            Bürgewaldstraße 1a
+            بانتظار فتح القفل...
           </div>
           <div class="text-xs text-white/95 font-semibold truncate" id="navMeta">
-            Schumacher, Hans (AZ DN)
+            🔒 البيانات مشفّرة
           </div>
           <div class="hidden mt-1 px-2 py-0.5 rounded-lg bg-amber-300 text-slate-950 text-[11px] font-black truncate" id="navNote"></div>
         </div>
@@ -384,11 +495,90 @@
 
         <button
           type="button"
+          onclick="optimizeRouteNow()"
+          class="shrink-0 bg-blue-600 text-white border border-blue-700 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition active:scale-95"
+          title="ترتيب أقصر مسار تلقائياً"
+        >
+          <span>🔀</span>
+          <span>ترتيب المسار</span>
+        </button>
+
+        <button
+          type="button"
+          id="voicePill"
+          onclick="toggleVoiceGuidance()"
+          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
+        >
+          <span>🔊</span>
+          <span>صوت</span>
+        </button>
+
+        <button
+          type="button"
+          id="compassPill"
+          onclick="toggleCompassMode()"
+          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
+        >
+          <span>🧭</span>
+          <span>بوصلة</span>
+        </button>
+
+        <button
+          type="button"
+          id="wakePill"
+          onclick="toggleWakeLock()"
+          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
+        >
+          <span>☀️</span>
+          <span>منع القفل</span>
+        </button>
+
+        <button
+          type="button"
+          id="glovePill"
+          onclick="toggleGloveMode()"
+          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
+        >
+          <span>🧤</span>
+          <span>وضع الفجر</span>
+        </button>
+
+        <button
+          type="button"
+          id="torchPill"
+          onclick="toggleFlashlight()"
+          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
+        >
+          <span>🔦</span>
+          <span>كشاف</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openProToolsModal('tools')"
+          class="shrink-0 bg-slate-900 text-white border border-slate-700 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
+        >
+          <span>⚙️</span>
+          <span>أدوات احترافية</span>
+        </button>
+
+        <button
+          type="button"
           onclick="openResetModal()"
           class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
         >
           <span>🔄</span>
           <span>يوم جديد</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="lockAppNow()"
+          class="shrink-0 bg-slate-800 text-amber-300 border border-slate-700 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
+          title="قفل التطبيق بكلمة السر"
+        >
+          <span>🔒</span>
+          <span>قفل</span>
         </button>
       </div>
 
@@ -443,12 +633,11 @@
       style="background-color: var(--surface); border-color: var(--border);"
       class="w-full h-[48%] md:h-full md:w-[420px] lg:w-[450px] border-t md:border-t-0 md:border-l flex flex-col overflow-hidden z-20 order-2 md:order-1 transition-all duration-300"
     >
-      <!-- Excluded Address Alert Banner -->
+      <!-- Excluded Address Alert Banner (Populated after unlock) -->
       <div class="bg-red-50 border-b border-red-200 px-3 py-1.5 text-[11px] font-bold text-red-800 flex items-center justify-between gap-2 shrink-0">
-        <div class="truncate">
+        <div id="excludedBannerText" class="truncate">
           <span>🚫 مستبعد (لا توزع): </span>
-          <span class="font-latin font-black" dir="ltr">Ricarda-Huch-Str. 14</span>
-          <span>(Höterkes, Torsten) — keine Zustellung</span>
+          <span>جاري التحميل...</span>
         </div>
         <button
           type="button"
@@ -457,6 +646,20 @@
         >
           موقعه
         </button>
+      </div>
+
+      <!-- Live Shift Timer, Pace & ETA Bar (Feature #8) -->
+      <div id="shiftLiveBar" class="px-3 py-1.5 border-b flex items-center justify-between gap-1.5 text-[11px] font-extrabold shrink-0" style="background-color: var(--surface-2); border-color: var(--border);">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <span>⏱️ <span id="shiftTimeVal" class="font-latin">00:00</span></span>
+          <span>⚡ <span id="shiftPaceVal" class="font-latin">--</span></span>
+          <span>🚶 <span id="shiftDistVal" class="font-latin">0 م</span></span>
+          <span class="text-[#137333]">🏁 <span id="shiftEtaVal" class="font-latin">--:--</span></span>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" id="shiftStartBtn" onclick="toggleShiftTimer()" class="px-2 py-0.5 rounded-full bg-[#137333] text-white text-[10px] font-black">▶️ ابدأ</button>
+          <button type="button" onclick="openProToolsModal('report')" class="px-2 py-0.5 rounded-full border text-[10px] font-black" style="background: var(--surface); border-color: var(--border);">📊</button>
+        </div>
       </div>
 
       <!-- Progress, Search & Filters Header -->
@@ -518,7 +721,10 @@
             🗞️ الأساسية (32)
           </button>
           <button type="button" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-extrabold border" style="background-color: var(--surface-2); border-color: var(--border); color: var(--muted);" onclick="setFilter('special', this)">
-            ⚠️ تنبيهات (4)
+            ⚠️ تنبيهات
+          </button>
+          <button type="button" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-extrabold border" style="background-color: var(--surface-2); border-color: var(--border); color: var(--muted);" onclick="setFilter('paused', this)">
+            🏖️ إجازة
           </button>
         </div>
       </div>
@@ -561,10 +767,36 @@
             <span>🎥</span>
             <span>معاينة حية</span>
           </button>
+          <button
+            type="button"
+            onclick="document.getElementById('batchCamInput').click()"
+            class="py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow"
+          >
+            <span>📚</span>
+            <span>مسح متتالي (دفعة)</span>
+          </button>
+          <button
+            type="button"
+            onclick="startVoiceToLetter()"
+            class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow"
+          >
+            <span>🎤</span>
+            <span>إضافة بالصوت</span>
+          </button>
         </div>
 
-        <!-- Hidden Native Camera File Input -->
+        <!-- Hidden Native Camera & Batch File Inputs -->
         <input type="file" id="nativeCamInput" accept="image/*" capture="environment" class="hidden" onchange="handleImageFile(event)" />
+        <input type="file" id="batchCamInput" accept="image/*" multiple class="hidden" onchange="handleBatchImages(event)" />
+
+        <!-- Batch Scan Queue Box (Feature #13) -->
+        <div id="batchQueueBox" class="hidden space-y-2 p-2.5 rounded-xl border border-purple-300 bg-purple-50/40">
+          <div class="text-xs font-black text-purple-800">📚 قائمة المسح المتتالي (راجع ثم أضف الكل):</div>
+          <div id="batchQueueList" class="space-y-2 max-h-48 overflow-y-auto"></div>
+          <button type="button" id="commitBatchBtn" onclick="commitBatchQueue()" class="w-full py-2.5 rounded-xl bg-purple-600 text-white text-xs font-black shadow">
+            ✓ إضافة كل الجوابات للخريطة
+          </button>
+        </div>
 
         <!-- Live WebRTC Camera Preview -->
         <div id="liveVideoBox" class="hidden relative rounded-xl overflow-hidden bg-black">
@@ -642,6 +874,12 @@
           </div>
         </div>
 
+        <!-- Urgent / Einschreiben Checkbox (Feature #16) -->
+        <label class="flex items-center gap-2 p-2.5 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs font-black cursor-pointer">
+          <input type="checkbox" id="letterUrgentCheck" class="w-4 h-4 accent-red-600" />
+          <span>🚨 جواب مهم / بريد مسجل (Einschreiben — أولوية قصوى)</span>
+        </label>
+
         <button
           type="button"
           id="addLetterBtn"
@@ -689,6 +927,250 @@
       </div>
     </div>
   </div>
+
+  <!-- =========================================================
+       6. PRO TOOLS HUB MODAL (FEATURES #1-#20)
+       ========================================================= -->
+  <div id="proToolsModal" class="fixed inset-0 z-[2150] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shrink-0">
+        <h2 class="text-sm sm:text-base font-black">⚙️ الأدوات الاحترافية (Düren Pro)</h2>
+        <button type="button" onclick="closeProToolsModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="px-3 py-2 border-b flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0" style="border-color: var(--border);">
+        <button type="button" id="proTab_tools" onclick="switchProTab('tools')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-black bg-[#137333] text-white">⚡ الأدوات</button>
+        <button type="button" id="proTab_subs" onclick="switchProTab('subs')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">🏠 المشتركين</button>
+        <button type="button" id="proTab_issues" onclick="switchProTab('issues')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">🛡️ المشاكل</button>
+        <button type="button" id="proTab_report" onclick="switchProTab('report')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">📊 التقرير</button>
+        <button type="button" id="proTab_offline" onclick="switchProTab('offline')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">💾 أوفلاين ونسخ</button>
+      </div>
+
+      <div class="p-3.5 overflow-y-auto flex-1 space-y-3">
+        <!-- TAB 1: FIELD TOOLS -->
+        <div id="proPane_tools" class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="optimizeRouteNow(); closeProToolsModal();" class="p-3 rounded-xl bg-blue-600 text-white text-xs font-black text-right space-y-1 shadow">
+              <div class="text-lg">🔀</div><div>ترتيب أقصر مسار (TSP)</div>
+            </button>
+            <button type="button" onclick="toggleVoiceGuidance()" class="p-3 rounded-xl bg-indigo-600 text-white text-xs font-black text-right space-y-1 shadow">
+              <div class="text-lg">🔊</div><div>توجيه صوتي بالسماعة</div>
+            </button>
+            <button type="button" onclick="toggleCompassMode()" class="p-3 rounded-xl bg-sky-600 text-white text-xs font-black text-right space-y-1 shadow">
+              <div class="text-lg">🧭</div><div>دوران الخريطة بالبوصلة</div>
+            </button>
+            <button type="button" onclick="toggleWakeLock()" class="p-3 rounded-xl bg-amber-500 text-slate-950 text-xs font-black text-right space-y-1 shadow">
+              <div class="text-lg">☀️</div><div>منع قفل الشاشة</div>
+            </button>
+            <button type="button" onclick="toggleGloveMode()" class="p-3 rounded-xl bg-slate-800 text-amber-300 text-xs font-black text-right space-y-1 shadow">
+              <div class="text-lg">🧤</div><div>وضع الفجر والقفازات</div>
+            </button>
+            <button type="button" onclick="toggleFlashlight(); closeProToolsModal();" class="p-3 rounded-xl bg-yellow-400 text-slate-950 text-xs font-black text-right space-y-1 shadow">
+              <div class="text-lg">🔦</div><div>تشغيل كشاف الموبايل</div>
+            </button>
+          </div>
+
+          <label class="flex items-center justify-between gap-2 p-3 rounded-xl border cursor-pointer" style="background: var(--surface-2); border-color: var(--border);">
+            <div>
+              <div class="text-xs font-black">⚡ التسليم التلقائي عند الوصول (5 متر)</div>
+              <div class="text-[11px]" style="color: var(--muted);">يعلم البيت "تم" تلقائياً لما توصل على بُعد 5 متر</div>
+            </div>
+            <input type="checkbox" id="autoCheckinToggle" onchange="toggleAutoCheckinSetting(this.checked)" class="w-5 h-5 accent-[#137333]" />
+          </label>
+
+          <button type="button" onclick="lockAppNow()" class="w-full py-2.5 rounded-xl bg-red-600 text-white text-xs font-black">
+            🔒 قفل التطبيق الآن بكلمة السر
+          </button>
+        </div>
+
+        <!-- TAB 2: SUBSCRIBERS CRUD + URLAUB + CSV IMPORT -->
+        <div id="proPane_subs" class="hidden space-y-3">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="openSubscriberModal(null)" class="flex-1 py-2.5 rounded-xl bg-[#137333] text-white text-xs font-black shadow">
+              ➕ إضافة مشترك جديد
+            </button>
+            <button type="button" onclick="document.getElementById('importCsvBox').classList.toggle('hidden')" class="py-2.5 px-3 rounded-xl bg-blue-600 text-white text-xs font-black shadow">
+              📥 استيراد CSV
+            </button>
+          </div>
+
+          <div id="importCsvBox" class="hidden p-3 rounded-xl border space-y-2" style="background: var(--surface-2); border-color: var(--border);">
+            <div class="text-xs font-black">📥 استيراد قائمة محدثة (الصيغة: Street;Hnr;Name;Prod;Note)</div>
+            <input type="file" id="importCsvFile" accept=".csv,.txt" onchange="handleImportFile(event)" class="text-xs w-full" />
+            <textarea id="importCsvText" rows="4" dir="ltr" placeholder="Bürgewaldstraße;12;Müller, Hans;AZ DN;Briefkasten links" class="w-full p-2 rounded-xl border text-xs font-latin" style="background: var(--surface); border-color: var(--border);"></textarea>
+            <div class="flex gap-2">
+              <button type="button" onclick="runListImport('merge')" class="flex-1 py-2 rounded-xl bg-[#137333] text-white text-xs font-black">➕ دمج مع القائمة</button>
+              <button type="button" onclick="runListImport('replace')" class="flex-1 py-2 rounded-xl bg-red-600 text-white text-xs font-black">🔄 استبدال القائمة</button>
+            </div>
+            <div id="importStatus" class="hidden text-xs font-bold text-blue-600"></div>
+          </div>
+
+          <div id="proSubsList" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB 3: ISSUES LOG (REKLAMATION SHIELD) -->
+        <div id="proPane_issues" class="hidden space-y-2.5">
+          <div class="text-xs p-2.5 rounded-xl border" style="background: var(--surface-2); border-color: var(--border); color: var(--muted);">
+            🛡️ سجل المشاكل يحفظ السبب + الصورة + الوقت + إحداثيات GPS لحمايتك من أي شكوى (Reklamation). لتسجيل مشكلة، اضغط زر <b>⚠️</b> على أي بيت.
+          </div>
+          <div id="proIssuesList" class="space-y-2"></div>
+        </div>
+
+        <!-- TAB 4: SHIFT REPORT & HISTORY -->
+        <div id="proPane_report" class="hidden space-y-3">
+          <pre id="proReportPreview" class="p-3 rounded-xl border text-xs font-bold whitespace-pre-wrap leading-relaxed" style="background: var(--surface-2); border-color: var(--border);"></pre>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="copyShiftReport()" class="py-2.5 rounded-xl bg-[#1a73e8] text-white text-xs font-black shadow">📋 نسخ التقرير</button>
+            <button type="button" onclick="shareShiftWhatsApp()" class="py-2.5 rounded-xl bg-[#25D366] text-white text-xs font-black shadow">💬 إرسال واتساب</button>
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-black">📅 سجل الورديات السابقة:</div>
+            <div id="proShiftHistoryList" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- TAB 5: OFFLINE PRE-CACHE & BACKUP/RESTORE -->
+        <div id="proPane_offline" class="hidden space-y-3">
+          <div class="p-3 rounded-xl border space-y-2" style="background: var(--surface-2); border-color: var(--border);">
+            <div class="text-xs font-black">🗺️ تحميل خريطة Düren-Arnoldsweiler للعمل أوفلاين</div>
+            <p class="text-[11px]" style="color: var(--muted);">اضغط هنا وأنت على الواي فاي لتحميل شوارع المنطقة كلها (زوم 15 إلى 18) عشان الخريطة تشتغل بدون نت نهائياً.</p>
+            <button type="button" id="precacheMapBtn" onclick="precacheOfflineMapArea()" class="w-full py-2.5 rounded-xl bg-[#137333] text-white text-xs font-black shadow">
+              ⬇️ تحميل خريطة المنطقة الآن
+            </button>
+            <div id="precacheProgWrap" class="hidden space-y-1">
+              <div class="w-full h-2.5 rounded-full overflow-hidden bg-slate-300">
+                <div id="precacheProgBar" class="h-full bg-[#137333] transition-all" style="width: 0%;"></div>
+              </div>
+              <div id="precacheProgText" class="text-[11px] font-bold text-center"></div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl border space-y-2" style="background: var(--surface-2); border-color: var(--border);">
+            <div class="text-xs font-black">💾 النسخ الاحتياطي والاسترجاع (Backup / Restore)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="exportFullBackup()" class="py-2.5 rounded-xl bg-blue-600 text-white text-xs font-black">⬇️ تنزيل نسخة احتياطية</button>
+              <button type="button" onclick="document.getElementById('backupRestoreInput').click()" class="py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">⬆️ استرجاع نسخة</button>
+            </div>
+            <input type="file" id="backupRestoreInput" accept=".json" class="hidden" onchange="importFullBackup(event)" />
+          </div>
+
+          <button type="button" onclick="resetProDataToFactory()" class="w-full py-2 rounded-xl border border-red-300 text-red-600 text-xs font-black">
+            ♻️ استعادة قائمة الـ 32 مشترك الأصلية
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subscriber Add/Edit/Urlaub Modal (Feature #9) -->
+  <div id="subscriberModal" class="fixed inset-0 z-[2200] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-md max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
+      <div class="bg-[#137333] text-white px-4 py-3 flex items-center justify-between">
+        <h3 id="subModalTitle" class="text-sm font-black">✏️ تعديل مشترك</h3>
+        <button type="button" onclick="closeSubscriberModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="p-3.5 overflow-y-auto space-y-2.5 text-xs">
+        <input type="hidden" id="subEditId" />
+        <div>
+          <label class="font-bold block mb-1">اسم المشترك</label>
+          <input type="text" id="subNameIn" class="w-full px-3 py-2 rounded-xl border font-bold" style="background: var(--surface-2); border-color: var(--border);" />
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="col-span-2">
+            <label class="font-bold block mb-1">الشارع</label>
+            <input type="text" id="subStreetIn" dir="ltr" list="duerenStreets" class="w-full px-3 py-2 rounded-xl border font-bold font-latin" style="background: var(--surface-2); border-color: var(--border);" />
+          </div>
+          <div>
+            <label class="font-bold block mb-1">رقم البيت</label>
+            <input type="text" id="subHnrIn" dir="ltr" class="w-full px-3 py-2 rounded-xl border font-bold font-latin" style="background: var(--surface-2); border-color: var(--border);" />
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="font-bold block mb-1">الجريدة</label>
+            <input type="text" id="subProdIn" dir="ltr" value="AZ DN" class="w-full px-2.5 py-2 rounded-xl border font-bold font-latin" style="background: var(--surface-2); border-color: var(--border);" />
+          </div>
+          <div>
+            <label class="font-bold block mb-1">العدد</label>
+            <input type="number" id="subCountIn" min="1" max="10" value="1" class="w-full px-2.5 py-2 rounded-xl border font-bold" style="background: var(--surface-2); border-color: var(--border);" />
+          </div>
+          <div>
+            <label class="font-bold block mb-1">المرحلة</label>
+            <select id="subStageIn" class="w-full px-2 py-2 rounded-xl border font-bold" style="background: var(--surface-2); border-color: var(--border);">
+              <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="font-bold block mb-1">ملاحظة خاصة (اختياري)</label>
+          <input type="text" id="subNoteIn" placeholder="مثلاً: الصندوق خلف الباب" class="w-full px-3 py-2 rounded-xl border font-bold" style="background: var(--surface-2); border-color: var(--border);" />
+        </div>
+        <div class="p-2.5 rounded-xl border border-amber-300 bg-amber-50/40 space-y-1.5">
+          <div class="font-black text-amber-800">🏖️ إيقاف مؤقت / إجازة (Urlaub — اختياري)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold">من تاريخ</label>
+              <input type="date" id="subPauseFromIn" class="w-full px-2 py-1.5 rounded-lg border text-xs" style="background: var(--surface); border-color: var(--border);" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold">حتى تاريخ</label>
+              <input type="date" id="subPauseUntilIn" class="w-full px-2 py-1.5 rounded-lg border text-xs" style="background: var(--surface); border-color: var(--border);" />
+            </div>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-1">
+          <button type="button" id="subSaveBtn" onclick="saveSubscriberForm()" class="flex-1 py-2.5 rounded-xl bg-[#137333] text-white font-black">💾 حفظ المشترك</button>
+          <button type="button" id="subDeleteBtn" onclick="deleteSubscriberCurrent()" class="px-3.5 py-2.5 rounded-xl bg-red-600 text-white font-black">🗑️</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Issue Log Modal (Feature #11) -->
+  <div id="issueModal" class="fixed inset-0 z-[2250] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-sm rounded-2xl border shadow-2xl overflow-hidden">
+      <div class="bg-red-600 text-white px-4 py-3 flex items-center justify-between">
+        <h3 class="text-sm font-black">🛡️ تسجيل مشكلة (إثبات Reklamation)</h3>
+        <button type="button" onclick="closeIssueModal()" class="w-7 h-7 rounded-full bg-white/20 font-bold">✕</button>
+      </div>
+      <div class="p-3.5 space-y-2.5 text-xs">
+        <input type="hidden" id="issueUidIn" /><input type="hidden" id="issueAddrIn" /><input type="hidden" id="issueSubIn" />
+        <div id="issueAddrLabel" class="font-latin font-black text-sm p-2 rounded-xl border" style="background: var(--surface-2); border-color: var(--border);"></div>
+        <div>
+          <label class="font-bold block mb-1">سبب المشكلة</label>
+          <select id="issueReasonIn" class="w-full px-3 py-2 rounded-xl border font-bold" style="background: var(--surface-2); border-color: var(--border);">
+            <option>صندوق مقفول / Briefkasten verschlossen</option>
+            <option>صندوق ممتلئ / Briefkasten voll</option>
+            <option>بوابة مغلقة / Tor verschlossen</option>
+            <option>كلب / Hund im Hof</option>
+            <option>لا يوجد اسم على الصندوق / Kein Name</option>
+            <option>أخرى / Sonstiges</option>
+          </select>
+        </div>
+        <input type="text" id="issueNoteIn" placeholder="تفاصيل إضافية (اختياري)..." class="w-full px-3 py-2 rounded-xl border font-bold" style="background: var(--surface-2); border-color: var(--border);" />
+        <button type="button" onclick="document.getElementById('issuePhotoInput').click()" class="w-full py-2 rounded-xl border border-blue-400 text-blue-600 font-black">📷 إرفاق صورة إثبات (اختياري)</button>
+        <input type="file" id="issuePhotoInput" accept="image/*" capture="environment" class="hidden" onchange="handleIssuePhotoSelected(event)" />
+        <img id="issuePhotoPreview" class="hidden w-full max-h-32 object-cover rounded-xl border" />
+        <button type="button" onclick="saveIssueEntry()" class="w-full py-2.5 rounded-xl bg-red-600 text-white font-black">💾 حفظ المشكلة مع الوقت وGPS</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mailbox Photo Viewer Modal (Feature #10) -->
+  <div id="photoViewerModal" class="fixed inset-0 z-[2300] hidden items-center justify-center bg-black/80 p-4">
+    <div style="background-color: var(--surface);" class="w-full max-w-sm rounded-2xl p-3 space-y-2.5 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <span id="photoViewerTitle" class="text-xs font-black">📷 صورة صندوق البريد</span>
+        <button type="button" onclick="document.getElementById('photoViewerModal').classList.add('hidden')" class="w-7 h-7 rounded-full bg-slate-200 text-slate-900 font-black text-xs">✕</button>
+      </div>
+      <img id="photoViewerImg" class="w-full max-h-72 object-contain rounded-xl bg-black" />
+      <button type="button" id="photoViewerDelBtn" class="w-full py-2 rounded-xl bg-red-600 text-white text-xs font-black">🗑️ حذف الصورة</button>
+    </div>
+  </div>
+
+  <!-- Hidden Mailbox Photo Input -->
+  <input type="file" id="mailboxPhotoInput" accept="image/*" capture="environment" class="hidden" onchange="handleMailboxPhotoSelected(event)" />
 
   <!-- Toast Notification Banner -->
   <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[2200] hidden bg-[#202124] text-white px-4 py-2 rounded-full shadow-2xl text-xs font-extrabold text-center max-w-[92vw]"></div>
@@ -749,74 +1231,16 @@
     updateConnectivityUI();
 
     // =========================================================================
-    // 1. PERMANENT BASE DATA (32 HOUSES IN DÜREN-ARNOLDSWEILER — BEZIRK ZU01055)
-    //    DO NOT ALTER — 32 STOPS, 33 NEWSPAPERS TOTAL
+    // 1. ENCRYPTED BASE DATA (DECRYPTED IN-MEMORY AFTER PASSWORD UNLOCK)
     // =========================================================================
-    const HOME = {
-      name: 'بيتك (البداية والنهاية)',
-      address: 'Ginnizweilerstraße 53, 52353 Düren',
-      lat: 50.836244,
-      lng: 6.487074,
-    };
-
-    const PICKUP = {
-      name: 'نقطة استلام الجرائد (Abladestelle)',
-      address: 'Neusser Straße 7, 52353 Düren',
-      note: 'Kiste hinter Türchen (الصندوق خلف الباب الصغير)',
-      lat: 50.8389026,
-      lng: 6.4906087,
-    };
-
-    const EXCLUDED = {
-      name: 'عنوان مستبعد — لا توزع هنا!',
-      address: 'Ricarda-Huch-Str. 14, 52353 Düren',
-      subscriber: 'Höterkes, Torsten',
-      note: 'keine Zustellung (لا يوجد توزيع لهذا العنوان)',
-      lat: 50.835165,
-      lng: 6.48418,
-    };
-
-    const BASE_STOPS = [
-      // المرحلة 1 (Stage 1)
-      { id: 1, stage: 1, street: 'Bürgewaldstraße', hnr: '1a', subscriber: 'Schumacher, Hans', prod: 'AZ DN', count: 1, note: 'دخل الجريدة بالكامل جوه صندوق البريد (Ztg bitte ganz in den Briefkasten stecken)', special: true, lat: 50.837624, lng: 6.4856289 },
-      { id: 2, stage: 1, street: 'Bürgewaldstraße', hnr: '10', subscriber: 'Engel, Karl-Heinz', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8376132, lng: 6.4852351 },
-      { id: 3, stage: 1, street: 'Bürgewaldstraße', hnr: '38', subscriber: 'Becker, Wilhelm', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8358387, lng: 6.4853375 },
-      { id: 4, stage: 1, street: 'Bürgewaldstraße', hnr: '55', subscriber: 'Meisen, Renate', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8353949, lng: 6.4857177 },
-      { id: 5, stage: 1, street: 'Ricarda-Huch-Straße', hnr: '29', subscriber: 'Schall, Jens', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8348797, lng: 6.4838658 },
-      { id: 6, stage: 1, street: 'Ricarda-Huch-Straße', hnr: '44', subscriber: 'Weber, Karl-Heinz', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8345968, lng: 6.4837949 },
-      { id: 7, stage: 1, street: 'Bürgewaldstraße', hnr: '48', subscriber: 'Servos, Sascha', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8350445, lng: 6.4853594 },
-      { id: 8, stage: 1, street: 'Thomas-Mann-Straße', hnr: '7', subscriber: 'Virnich, Wilfried', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8358432, lng: 6.4840653 },
-
-      // المرحلة 2 (Stage 2)
-      { id: 9, stage: 2, street: 'Hermann-Hesse-Straße', hnr: '11', subscriber: 'Kiesselbach, Kurt', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.836666, lng: 6.4826836 },
-      { id: 10, stage: 2, street: 'Stefan-Zweig-Straße', hnr: '8', subscriber: 'Werker, Karl', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8369019, lng: 6.4835434 },
-      { id: 11, stage: 2, street: 'Stefan-Zweig-Straße', hnr: '9', subscriber: 'Harren, Wolfram', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8370417, lng: 6.4829555 },
-      { id: 12, stage: 2, street: 'Stefan-Zweig-Straße', hnr: '15', subscriber: 'Kohl, Helmut', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.837676, lng: 6.4824976 },
-      { id: 13, stage: 2, street: 'Talstraße', hnr: '33', subscriber: 'Koenen, Wolfgang', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8379747, lng: 6.4832957 },
-      { id: 14, stage: 2, street: 'Talstraße', hnr: '21', subscriber: 'Mohr, Iris', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8380992, lng: 6.4838938 },
-      { id: 15, stage: 2, street: 'Talstraße', hnr: '15', subscriber: 'Nordmann, Petra', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8381196, lng: 6.4843121 },
-      { id: 16, stage: 2, street: 'Borchertstraße', hnr: '48', subscriber: 'Rolfink, Egon', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.838241, lng: 6.4822546 },
-
-      // المرحلة 3 (Stage 3)
-      { id: 17, stage: 3, street: 'Borchertstraße', hnr: '36', subscriber: 'Haarmann, Dirk', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8384856, lng: 6.4820746 },
-      { id: 18, stage: 3, street: 'Borchertstraße', hnr: '28', subscriber: 'Wunderlich, Hermann-Josef', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8387744, lng: 6.4821321 },
-      { id: 19, stage: 3, street: 'Borchertstraße', hnr: '18', subscriber: 'Wessel, Heinrich', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8390745, lng: 6.4825507 },
-      { id: 20, stage: 3, street: 'Borchertstraße', hnr: '10', subscriber: 'Gerlach, Herta & Hubert', prod: 'AZ DN + FAZ', count: 2, note: 'جريدتان (2x): واحدة AZ DN (Herta) + واحدة FAZ (Hubert)', special: true, lat: 50.83948, lng: 6.48386 },
-      { id: 21, stage: 3, street: 'Borchertstraße', hnr: '5', subscriber: 'Ross, Agnes', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8389605, lng: 6.4839691 },
-      { id: 22, stage: 3, street: 'Borchertstraße', hnr: '3', subscriber: 'Gasper, Maria-Magdalena', prod: 'AZ DN', count: 1, note: 'حط الجريدة في أنبوب الجرائد ضروري (Ztg. bitte unbedingt ins Ztg-Rohr stecken)', special: true, lat: 50.8389886, lng: 6.4842431 },
-      { id: 23, stage: 3, street: 'Borchertstraße', hnr: '2', subscriber: 'Klinkenberg, Annette', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8393029, lng: 6.4844222 },
-      { id: 24, stage: 3, street: 'Auf dem Driesch', hnr: '11', subscriber: 'Malik-Schneider, Eugen', prod: 'AZ DN', count: 1, note: 'اقفل البوابة وراك دايماً (Bitte das Tor immer schließen)', special: true, lat: 50.8393892, lng: 6.4850888 },
-
-      // المرحلة 4 (Stage 4)
-      { id: 25, stage: 4, street: 'Auf dem Driesch', hnr: '19', subscriber: 'Haase, Hans', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8399374, lng: 6.4848731 },
-      { id: 26, stage: 4, street: 'Eichendorffstraße', hnr: '8', subscriber: 'Jahn, Erna', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8414939, lng: 6.4865869 },
-      { id: 27, stage: 4, street: 'Auf dem Driesch', hnr: '62', subscriber: 'Giesen, Josef', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8394616, lng: 6.4856362 },
-      { id: 28, stage: 4, street: 'Auf dem Driesch', hnr: '40', subscriber: 'Krop, Achim', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.83941, lng: 6.4866301 },
-      { id: 29, stage: 4, street: 'Auf dem Driesch', hnr: '38', subscriber: 'Kowalke, Klaus', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8394703, lng: 6.4867508 },
-      { id: 30, stage: 4, street: 'Auf dem Driesch', hnr: '34', subscriber: 'Oligschläger, Katharina', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8395548, lng: 6.4869717 },
-      { id: 31, stage: 4, street: 'Auf dem Driesch', hnr: '32', subscriber: 'Wozniok, Sandra', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8396073, lng: 6.4870977 },
-      { id: 32, stage: 4, street: 'Auf dem Driesch', hnr: '12', subscriber: 'Hübben, Heinrich', prod: 'AZ DN', count: 1, note: '', special: false, lat: 50.8388875, lng: 6.4863365 },
-    ];
+    window.HOME = { name: '', address: '', lat: 50.836244, lng: 6.487074 };
+    window.PICKUP = { name: '', address: '', note: '', lat: 50.8389026, lng: 6.4906087 };
+    window.EXCLUDED = { name: '', address: '', subscriber: '', note: '', lat: 50.835165, lng: 6.48418 };
+    window.BASE_STOPS = [];
+    let excludedMarker = null;
+    let routeCasing = null;
+    let routePolyline = null;
+    window.routeLine = null;
 
     const STAGE_COLORS = {
       1: '#1a73e8', // Google Blue
@@ -826,32 +1250,32 @@
     };
 
     // Separate localStorage keys so BASE_STOPS are NEVER erased or altered by temporary letters
-    const BASE_DONE_KEY = 'dueren_zu01055_base_done_v4';
-    const TEMP_LETTERS_KEY = 'dueren_zu01055_temp_letters_v4';
+    window.BASE_DONE_KEY = 'dueren_zu01055_base_done_v4';
+    window.TEMP_LETTERS_KEY = 'dueren_zu01055_temp_letters_v4';
     const OSRM_ROUTE_KEY = 'dueren_zu01055_osrm_route_v1';
 
-    let baseDone = {};
-    let tempLetters = [];
+    window.baseDone = {};
+    window.tempLetters = [];
     try {
-      baseDone = JSON.parse(localStorage.getItem(BASE_DONE_KEY) || '{}');
-      tempLetters = JSON.parse(localStorage.getItem(TEMP_LETTERS_KEY) || '[]');
+      window.baseDone = JSON.parse(localStorage.getItem(window.BASE_DONE_KEY) || '{}');
+      window.tempLetters = JSON.parse(localStorage.getItem(window.TEMP_LETTERS_KEY) || '[]');
     } catch (e) {
-      baseDone = {};
-      tempLetters = [];
+      window.baseDone = {};
+      window.tempLetters = [];
     }
 
     let currentFilter = 'all';
     let searchQuery = '';
-    let currentLayerIdx = 0;
+    window.currentLayerIdx = 0;
     let isSheetExpanded = false;
 
-    let userPos = null;
+    window.userPos = null;
     let gpsWatchId = null;
     let userMarker = null;
     let userAccCircle = null;
     let nextConnectorLine = null;
     let simMode = false;
-    let currentNavTarget = null;
+    window.currentNavTarget = null;
     let activeStream = null;
 
     // Proximity Alert State (25m Special Instructions Chime + Vibration)
@@ -1019,99 +1443,115 @@
       showToast(`🗺️ ${LAYERS[currentLayerIdx].label}`);
     }
 
-    // Home Marker (🏠)
-    L.marker([HOME.lat, HOME.lng], {
-      icon: L.divIcon({
-        className: '',
-        html: `<div class="gmaps-special-badge bg-[#ea4335] text-white">🏠</div>`,
-        iconSize: [38, 38],
-        iconAnchor: [19, 19],
-      }),
-      zIndexOffset: 750,
-    })
-      .addTo(map)
-      .bindPopup(`<div class="p-1"><div class="font-black text-red-600 text-sm">🏠 ${HOME.name}</div><div class="font-latin text-xs font-bold mt-1" dir="ltr">${HOME.address}</div></div>`);
+    // Initialized after password decryption via initAppWithData()
+    window.initAppWithData = function (data) {
+      window.HOME = data.HOME;
+      window.PICKUP = data.PICKUP;
+      window.EXCLUDED = data.EXCLUDED;
+      window.BASE_STOPS = data.BASE_STOPS;
 
-    // Newspaper Pickup Marker (📦)
-    L.marker([PICKUP.lat, PICKUP.lng], {
-      icon: L.divIcon({
-        className: '',
-        html: `<div class="gmaps-special-badge bg-[#fbbc04] text-slate-950">📦</div>`,
-        iconSize: [38, 38],
-        iconAnchor: [19, 19],
-      }),
-      zIndexOffset: 750,
-    })
-      .addTo(map)
-      .bindPopup(`<div class="p-1"><div class="font-black text-amber-600 text-sm">📦 ${PICKUP.name}</div><div class="font-latin text-xs font-bold mt-1" dir="ltr">${PICKUP.address}</div><div class="mt-1.5 text-xs bg-amber-50 text-amber-900 p-1.5 rounded-lg border border-amber-300 font-bold">📌 ${PICKUP.note}</div></div>`);
+      const exBanner = document.getElementById('excludedBannerText');
+      if (exBanner && window.EXCLUDED) {
+        exBanner.innerHTML = `<span>🚫 مستبعد (لا توزع): </span><span class="font-latin font-black" dir="ltr">${EXCLUDED.address}</span> <span>(${EXCLUDED.subscriber}) — ${EXCLUDED.note}</span>`;
+      }
 
-    // Excluded Address Marker (🚫 Ricarda-Huch-Str. 14)
-    const excludedMarker = L.marker([EXCLUDED.lat, EXCLUDED.lng], {
-      icon: L.divIcon({
-        className: '',
-        html: `<div class="gmaps-excluded-pill">🚫 14</div>`,
-        iconSize: [54, 24],
-        iconAnchor: [27, 12],
-      }),
-      zIndexOffset: 700,
-    })
-      .addTo(map)
-      .bindPopup(`<div class="p-1"><div class="font-black text-red-600 text-sm">🚫 ${EXCLUDED.name}</div><div class="font-latin text-xs font-black mt-1" dir="ltr">${EXCLUDED.address}</div><div class="font-latin text-xs mt-0.5" dir="ltr">👤 ${EXCLUDED.subscriber}</div><div class="mt-1.5 text-xs bg-red-50 text-red-800 p-1.5 rounded-lg border border-red-200 font-bold">⛔ ${EXCLUDED.note}</div></div>`);
+      // Home Marker (🏠)
+      L.marker([HOME.lat, HOME.lng], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="gmaps-special-badge bg-[#ea4335] text-white">🏠</div>`,
+          iconSize: [38, 38],
+          iconAnchor: [19, 19],
+        }),
+        zIndexOffset: 750,
+      })
+        .addTo(map)
+        .bindPopup(`<div class="p-1"><div class="font-black text-red-600 text-sm">🏠 ${HOME.name}</div><div class="font-latin text-xs font-bold mt-1" dir="ltr">${HOME.address}</div></div>`);
+
+      // Newspaper Pickup Marker (📦)
+      L.marker([PICKUP.lat, PICKUP.lng], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="gmaps-special-badge bg-[#fbbc04] text-slate-950">📦</div>`,
+          iconSize: [38, 38],
+          iconAnchor: [19, 19],
+        }),
+        zIndexOffset: 750,
+      })
+        .addTo(map)
+        .bindPopup(`<div class="p-1"><div class="font-black text-amber-600 text-sm">📦 ${PICKUP.name}</div><div class="font-latin text-xs font-bold mt-1" dir="ltr">${PICKUP.address}</div><div class="mt-1.5 text-xs bg-amber-50 text-amber-900 p-1.5 rounded-lg border border-amber-300 font-bold">📌 ${PICKUP.note}</div></div>`);
+
+      // Excluded Address Marker (🚫)
+      excludedMarker = L.marker([EXCLUDED.lat, EXCLUDED.lng], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="gmaps-excluded-pill">🚫 14</div>`,
+          iconSize: [54, 24],
+          iconAnchor: [27, 12],
+        }),
+        zIndexOffset: 700,
+      })
+        .addTo(map)
+        .bindPopup(`<div class="p-1"><div class="font-black text-red-600 text-sm">🚫 ${EXCLUDED.name}</div><div class="font-latin text-xs font-black mt-1" dir="ltr">${EXCLUDED.address}</div><div class="font-latin text-xs mt-0.5" dir="ltr">👤 ${EXCLUDED.subscriber}</div><div class="mt-1.5 text-xs bg-red-50 text-red-800 p-1.5 rounded-lg border border-red-200 font-bold">⛔ ${EXCLUDED.note}</div></div>`);
+
+      // Street-Snapped Google Blue Route (#4285F4) via OSRM Walking API + Local Cache
+      let initialRouteCoords = [
+        [HOME.lat, HOME.lng],
+        ...BASE_STOPS.map((s) => [s.lat, s.lng]),
+        [HOME.lat, HOME.lng],
+      ];
+      try {
+        const cachedRoute = JSON.parse(localStorage.getItem(OSRM_ROUTE_KEY) || 'null');
+        if (Array.isArray(cachedRoute) && cachedRoute.length > 35) {
+          initialRouteCoords = cachedRoute;
+        }
+      } catch (e) {}
+
+      routeCasing = L.polyline(initialRouteCoords, {
+        color: '#174ea6',
+        weight: 7,
+        opacity: 0.72,
+        lineCap: 'round',
+        lineJoin: 'round',
+      }).addTo(map);
+
+      routePolyline = L.polyline(initialRouteCoords, {
+        color: '#4285F4',
+        weight: 4.5,
+        opacity: 0.92,
+        lineCap: 'round',
+        lineJoin: 'round',
+      }).addTo(map);
+      window.routeLine = routePolyline;
+
+      (async function snapRouteToStreets() {
+        try {
+          const waypoints = [HOME, ...BASE_STOPS, HOME].map((p) => `${p.lng},${p.lat}`).join(';');
+          const res = await fetch(`https://router.project-osrm.org/route/v1/foot/${waypoints}?overview=full&geometries=geojson`);
+          if (!res.ok) return;
+          const d = await res.json();
+          if (d.routes && d.routes[0] && d.routes[0].geometry) {
+            const snapped = d.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+            routeCasing.setLatLngs(snapped);
+            routePolyline.setLatLngs(snapped);
+            try { localStorage.setItem(OSRM_ROUTE_KEY, JSON.stringify(snapped)); } catch (e) {}
+          }
+        } catch (e) {}
+      })();
+
+      window.rebuildAllBaseMarkers();
+      rebuildMarkersAndUI();
+      setTimeout(() => map.invalidateSize(), 200);
+    };
 
     function focusExcludedAddress() {
+      if (!EXCLUDED || !excludedMarker) return;
       map.flyTo([EXCLUDED.lat, EXCLUDED.lng], 18, { duration: 0.6 });
       setTimeout(() => excludedMarker.openPopup(), 350);
     }
 
-    // Street-Snapped Google Blue Route (#4285F4) via OSRM Walking API + Local Cache
-    let initialRouteCoords = [
-      [HOME.lat, HOME.lng],
-      ...BASE_STOPS.map((s) => [s.lat, s.lng]),
-      [HOME.lat, HOME.lng],
-    ];
-    try {
-      const cachedRoute = JSON.parse(localStorage.getItem(OSRM_ROUTE_KEY) || 'null');
-      if (Array.isArray(cachedRoute) && cachedRoute.length > 35) {
-        initialRouteCoords = cachedRoute;
-      }
-    } catch (e) {}
-
-    const routeCasing = L.polyline(initialRouteCoords, {
-      color: '#174ea6',
-      weight: 7,
-      opacity: 0.72,
-      lineCap: 'round',
-      lineJoin: 'round',
-    }).addTo(map);
-
-    const routePolyline = L.polyline(initialRouteCoords, {
-      color: '#4285F4',
-      weight: 4.5,
-      opacity: 0.92,
-      lineCap: 'round',
-      lineJoin: 'round',
-    }).addTo(map);
-
-    (async function snapRouteToStreets() {
-      try {
-        const waypoints = [HOME, ...BASE_STOPS, HOME].map((p) => `${p.lng},${p.lat}`).join(';');
-        const res = await fetch(`https://router.project-osrm.org/route/v1/foot/${waypoints}?overview=full&geometries=geojson`);
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data.routes && data.routes[0] && data.routes[0].geometry) {
-          const snapped = data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]);
-          routeCasing.setLatLngs(snapped);
-          routePolyline.setLatLngs(snapped);
-          try {
-            localStorage.setItem(OSRM_ROUTE_KEY, JSON.stringify(snapped));
-          } catch (e) {}
-        }
-      } catch (e) {
-        // Cached or fallback polyline remains active
-      }
-    })();
-
     function fitFullRoute() {
+      if (!HOME || !PICKUP) return;
       const pts = [[HOME.lat, HOME.lng], [PICKUP.lat, PICKUP.lng], ...BASE_STOPS.map((s) => [s.lat, s.lng])];
       map.fitBounds(L.latLngBounds(pts), { padding: [36, 36] });
     }
@@ -1145,39 +1585,52 @@
     }
 
     function makeBasePinIcon(stop, isTarget = false) {
+      const paused = typeof isStopPausedToday === 'function' && isStopPausedToday(stop);
+      if (paused) {
+        return createTeardropIcon('🏖️', `#${stop.id}`, '#64748b', false, false, false);
+      }
       const isDone = !!baseDone[stop.id];
       const label = stop.count > 1 ? `${stop.hnr}(2x)` : stop.hnr;
-      return createTeardropIcon(label, `#${stop.id}`, STAGE_COLORS[stop.stage], isDone, stop.special, isTarget);
+      return createTeardropIcon(label, `#${stop.id}`, STAGE_COLORS[stop.stage] || '#1a73e8', isDone, stop.special, isTarget);
     }
 
     function makeLetterPinIcon(letter, isTarget = false) {
-      return createTeardropIcon(`✉️${letter.hnr}`, 'جواب', '#d93025', !!letter.done, true, isTarget);
+      const col = letter.urgent ? '#991b1b' : '#d93025';
+      const badge = letter.urgent ? '🚨 مهم' : 'جواب';
+      return createTeardropIcon(`✉️${letter.hnr}`, badge, col, !!letter.done, true, isTarget || (letter.urgent && !letter.done));
     }
 
-    BASE_STOPS.forEach((stop) => {
-      const m = L.marker([stop.lat, stop.lng], { icon: makeBasePinIcon(stop, false) }).addTo(map);
-      m.bindPopup(() => {
-        const isDone = !!baseDone[stop.id];
-        const gUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(stop.street + ' ' + stop.hnr + ', 52353 Düren')}&travelmode=walking`;
-        return `
-          <div class="min-w-[215px] p-0.5">
-            <div class="text-xs font-black text-slate-500">#${stop.id} • مرحلة ${stop.stage}</div>
-            <div class="font-latin text-base font-black mt-0.5" dir="ltr" style="text-align:right;">${stop.street} <span class="text-[#1a73e8]">${stop.hnr}</span></div>
-            <div class="text-xs mt-0.5 font-semibold">👤 ${stop.subscriber} (${stop.prod})</div>
-            ${stop.note ? `<div class="mt-1.5 text-xs bg-amber-50 text-amber-900 p-1.5 rounded-lg border border-amber-300 font-bold">⚠️ ${stop.note}</div>` : ''}
-            <div class="flex items-center gap-2 mt-2.5">
-              <button onclick="toggleBaseStop(${stop.id})" class="flex-1 py-1.5 px-2.5 rounded-full text-xs font-black text-white ${isDone ? 'bg-[#1e8e3e]' : 'bg-[#1a73e8]'}">
-                ${isDone ? 'تم التوزيع ✓' : 'تأكيد التوزيع'}
-              </button>
-              <a href="${gUrl}" target="_blank" class="py-1.5 px-3 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300 no-underline">
-                🧭 جوجل
-              </a>
+    window.rebuildAllBaseMarkers = function () {
+      Object.values(baseMarkers).forEach((m) => map.removeLayer(m));
+      for (const k in baseMarkers) delete baseMarkers[k];
+
+      BASE_STOPS.forEach((stop) => {
+        const m = L.marker([stop.lat, stop.lng], { icon: makeBasePinIcon(stop, false) }).addTo(map);
+        m.bindPopup(() => {
+          const isDone = !!baseDone[stop.id];
+          const paused = typeof isStopPausedToday === 'function' && isStopPausedToday(stop);
+          const gUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(stop.street + ' ' + stop.hnr + ', 52353 Düren')}&travelmode=walking`;
+          const photoUrl = window.PRO && PRO.mailboxPhotos[`base_${stop.id}`];
+          return `
+            <div class="min-w-[225px] p-0.5">
+              <div class="text-xs font-black text-slate-500">#${stop.id} • مرحلة ${stop.stage} ${paused ? '• 🏖️ إجازة' : ''}</div>
+              <div class="font-latin text-base font-black mt-0.5" dir="ltr" style="text-align:right;">${stop.street} <span class="text-[#1a73e8]">${stop.hnr}</span></div>
+              <div class="text-xs mt-0.5 font-semibold">👤 ${stop.subscriber} (${stop.prod})</div>
+              ${stop.note ? `<div class="mt-1.5 text-xs bg-amber-50 text-amber-900 p-1.5 rounded-lg border border-amber-300 font-bold">⚠️ ${stop.note}</div>` : ''}
+              ${photoUrl ? `<img src="${photoUrl}" class="w-full max-h-28 object-cover rounded-lg border mt-1.5" />` : ''}
+              <div class="flex items-center gap-1.5 mt-2.5">
+                <button onclick="toggleBaseStop(${stop.id})" class="flex-1 py-1.5 px-2.5 rounded-full text-xs font-black text-white ${isDone ? 'bg-[#1e8e3e]' : 'bg-[#1a73e8]'}">
+                  ${isDone ? 'تم التوزيع ✓' : 'تأكيد التوزيع'}
+                </button>
+                <button onclick="openIssueModal('base_${stop.id}', '${stop.street.replace(/'/g, '')} ${stop.hnr}', '${stop.subscriber.replace(/'/g, '')}')" class="py-1.5 px-2 rounded-full text-xs font-black bg-red-100 text-red-700">⚠️</button>
+                <a href="${gUrl}" target="_blank" class="py-1.5 px-2.5 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300 no-underline">🧭</a>
+              </div>
             </div>
-          </div>
-        `;
+          `;
+        });
+        baseMarkers[stop.id] = m;
       });
-      baseMarkers[stop.id] = m;
-    });
+    };
 
     function rebuildLetterMarkers(targetUid = null) {
       Object.values(letterMarkers).forEach((m) => map.removeLayer(m));
@@ -1212,13 +1665,16 @@
     }
 
     function toggleBaseStop(id) {
+      let nowDone = false;
       if (baseDone[id]) {
         delete baseDone[id];
       } else {
         baseDone[id] = true;
+        nowDone = true;
         alertedSpecialIds.delete(id);
       }
       localStorage.setItem(BASE_DONE_KEY, JSON.stringify(baseDone));
+      if (typeof onProDeliveryEvent === 'function') onProDeliveryEvent(nowDone);
       rebuildMarkersAndUI();
     }
 
@@ -1227,6 +1683,7 @@
       if (!item) return;
       item.done = !item.done;
       localStorage.setItem(TEMP_LETTERS_KEY, JSON.stringify(tempLetters));
+      if (typeof onProDeliveryEvent === 'function') onProDeliveryEvent(item.done);
       rebuildMarkersAndUI();
     }
 
@@ -1299,16 +1756,18 @@
         ...s,
         uid: `base_${s.id}`,
         isLetter: false,
+        paused: typeof isStopPausedToday === 'function' ? isStopPausedToday(s) : false,
         done: !!baseDone[s.id],
       }));
       const letterItems = tempLetters.map((l) => ({
         ...l,
         uid: l.id,
         isLetter: true,
+        paused: false,
         stage: 0,
-        prod: 'Brief ✉️',
+        prod: l.urgent ? '🚨 Einschreiben' : 'Brief ✉️',
         count: 1,
-        note: 'جواب مؤقت لليوم',
+        note: l.urgent ? 'جواب مهم / بريد مسجل — أولوية قصوى!' : 'جواب مؤقت لليوم',
         special: true,
       }));
       return [...letterItems, ...baseItems];
@@ -1316,7 +1775,7 @@
 
     function updateTopNavCard() {
       const all = getAllUnifiedStops();
-      const remaining = all.filter((s) => !s.done && s.lat && s.lng);
+      const remaining = all.filter((s) => !s.done && !s.paused && s.lat && s.lng);
       const header = document.getElementById('navHeader');
       const navBox = document.getElementById('navBox');
       const navDoneBtn = document.getElementById('navDoneBtn');
@@ -1330,7 +1789,7 @@
         document.getElementById('navDirectionLabel').textContent = 'اكتملت الجولة';
         document.getElementById('navDistTime').textContent = '32 بيت';
         document.getElementById('navStreet').textContent = 'تم توزيع جميع الجرائد والجوابات!';
-        document.getElementById('navMeta').textContent = 'العودة إلى المنزل: Ginnizweilerstraße 53';
+        document.getElementById('navMeta').textContent = `العودة إلى المنزل: ${HOME ? HOME.address : ''}`;
         document.getElementById('navNote').classList.add('hidden');
         currentNavTarget = null;
         if (nextConnectorLine) {
@@ -1345,7 +1804,13 @@
       let refLng = userPos ? userPos.lng : HOME.lng;
       let bestD = distMeters(refLat, refLng, target.lat, target.lng);
 
-      if (userPos) {
+      if (window.PRO && Array.isArray(PRO.optimizedOrder) && PRO.optimizedOrder.length > 0) {
+        const nextOptUid = PRO.optimizedOrder.find((uid) => remaining.some((r) => r.uid === uid));
+        if (nextOptUid) {
+          target = remaining.find((r) => r.uid === nextOptUid);
+          bestD = distMeters(refLat, refLng, target.lat, target.lng);
+        }
+      } else if (userPos) {
         for (const item of remaining) {
           const d = distMeters(refLat, refLng, item.lat, item.lng);
           if (d < bestD) {
@@ -1426,6 +1891,9 @@
       else toggleBaseStop(currentNavTarget.id);
       if (currentNavTarget) {
         showToast(`✓ تم التسليم! التالي: ${currentNavTarget.street} ${currentNavTarget.hnr}`);
+        if (window.PRO && PRO.settings.voiceEnabled && typeof announceStop === 'function') {
+          announceStop(currentNavTarget);
+        }
       }
     }
 
@@ -1490,13 +1958,14 @@
     }
 
     function renderList() {
-      const doneBaseCount = Object.keys(baseDone).length;
+      const activeBase = BASE_STOPS.filter((s) => !(typeof isStopPausedToday === 'function' && isStopPausedToday(s)));
+      const doneBaseCount = activeBase.filter((s) => !!baseDone[s.id]).length;
       const doneLettersCount = tempLetters.filter((l) => l.done).length;
-      const totalItems = BASE_STOPS.length + tempLetters.length;
+      const totalItems = activeBase.length + tempLetters.length;
       const totalDone = doneBaseCount + doneLettersCount;
       const pct = totalItems > 0 ? Math.round((totalDone / totalItems) * 100) : 0;
 
-      document.getElementById('progressSummary').textContent = `${doneBaseCount} / 32 جريدة أساسية (${pct}%)`;
+      document.getElementById('progressSummary').textContent = `${doneBaseCount} / ${activeBase.length} جريدة أساسية (${pct}%)`;
       document.getElementById('lettersSummary').textContent = `${doneLettersCount} / ${tempLetters.length} جوابات مؤقتة`;
       document.getElementById('progFill').style.width = `${pct}%`;
       document.getElementById('letterTabCount').textContent = tempLetters.length;
@@ -1523,6 +1992,8 @@
 
       const q = searchQuery.trim().toLowerCase();
       const filtered = unified.filter((item) => {
+        if (currentFilter === 'paused') return !!item.paused;
+        if (item.paused && currentFilter !== 'all') return false;
         if (currentFilter === 'remaining' && item.done) return false;
         if (currentFilter === 'letters' && !item.isLetter) return false;
         if (currentFilter === 'base' && item.isLetter) return false;
@@ -1553,11 +2024,17 @@
             item.street + ' ' + item.hnr + ', 52353 Düren'
           )}&travelmode=walking`;
 
-          const prodBadge = item.isLetter
-            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-[#d93025] text-white">✉️ جواب مؤقت</span>`
+          const prodBadge = item.paused
+            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-slate-500 text-white">🏖️ إجازة حتى ${item.pauseUntil}</span>`
+            : item.isLetter
+            ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black ${item.urgent ? 'bg-red-800 animate-pulse' : 'bg-[#d93025]'} text-white">${item.urgent ? '🚨 جواب مهم' : '✉️ جواب مؤقت'}</span>`
             : item.count > 1
             ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-400 text-slate-950 font-latin">⚠️ ${item.prod} (2x)</span>`
             : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border font-latin" style="background-color: var(--surface-2); border-color: var(--border);">${item.prod}</span>`;
+
+          const hasPhoto = window.PRO && PRO.mailboxPhotos[item.uid];
+          const safeAddr = `${item.street} ${item.hnr}`.replace(/'/g, '');
+          const safeSub = `${item.subscriber}`.replace(/'/g, '');
 
           const noteHtml =
             item.note && !item.isLetter
@@ -1606,11 +2083,17 @@
                 </button>
                 <div class="flex items-center justify-end gap-1">
                   ${
-                    item.isLetter
-                      ? `<button type="button" onclick="deleteSingleLetter('${item.uid}')" class="px-2 py-0.5 rounded-lg border text-[11px]" style="border-color: var(--border);" title="حذف الجواب">🗑️</button>`
-                      : ''
+                    hasPhoto
+                      ? `<button type="button" onclick="viewMailboxPhoto('${item.uid}', '${safeAddr}')" class="px-1.5 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[11px]" title="عرض صورة الصندوق">🖼️</button>`
+                      : `<button type="button" onclick="triggerMailboxPhoto('${item.uid}')" class="px-1.5 py-0.5 rounded-lg border text-[11px]" style="border-color: var(--border);" title="حفظ صورة مكان الصندوق">📷</button>`
                   }
-                  <a href="${gUrl}" target="_blank" class="px-2 py-0.5 rounded-lg bg-[#1a73e8] text-white text-[11px] no-underline" title="فتح في خرائط جوجل">
+                  <button type="button" onclick="openIssueModal('${item.uid}', '${safeAddr}', '${safeSub}')" class="px-1.5 py-0.5 rounded-lg bg-red-50 text-red-600 border border-red-200 text-[11px]" title="تسجيل مشكلة / Reklamation">⚠️</button>
+                  ${
+                    item.isLetter
+                      ? `<button type="button" onclick="deleteSingleLetter('${item.uid}')" class="px-1.5 py-0.5 rounded-lg border text-[11px]" style="border-color: var(--border);" title="حذف الجواب">🗑️</button>`
+                      : `<button type="button" onclick="openSubscriberModal(${item.id})" class="px-1.5 py-0.5 rounded-lg border text-[11px]" style="border-color: var(--border);" title="تعديل / إجازة">✏️</button>`
+                  }
+                  <a href="${gUrl}" target="_blank" class="px-1.5 py-0.5 rounded-lg bg-[#1a73e8] text-white text-[11px] no-underline" title="فتح في خرائط جوجل">
                     🧭
                   </a>
                 </div>
@@ -1635,13 +2118,13 @@
     // =========================================================================
     // 6. LIVE GPS TRACKING & MANUAL TAP SIMULATION
     // =========================================================================
-    function setUserLocation(lat, lng, acc = 10) {
+    function setUserLocation(lat, lng, acc = 10, heading = null) {
       userPos = { lat, lng };
       if (!userMarker) {
         userMarker = L.marker([lat, lng], {
           icon: L.divIcon({
             className: '',
-            html: `<div class="gmaps-blue-dot"></div>`,
+            html: `<div style="position:relative;"><div id="userHeadingArrow" class="user-heading-arrow"></div><div class="gmaps-blue-dot"></div></div>`,
             iconSize: [18, 18],
             iconAnchor: [9, 9],
           }),
@@ -1663,6 +2146,7 @@
       }
       checkSpecialStopProximity(lat, lng);
       rebuildMarkersAndUI();
+      if (typeof onProLocationUpdate === 'function') onProLocationUpdate(lat, lng, heading);
     }
 
     function toggleGPS() {
@@ -1691,7 +2175,7 @@
 
       gpsWatchId = navigator.geolocation.watchPosition(
         (pos) => {
-          setUserLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy);
+          setUserLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, pos.coords.heading);
         },
         () => {
           navigator.geolocation.clearWatch(gpsWatchId);
@@ -1894,24 +2378,17 @@
     }
 
     const KNOWN_STREETS = [
-      'Bürgewaldstraße',
-      'Auf dem Driesch',
-      'Borchertstraße',
-      'Ricarda-Huch-Straße',
-      'Thomas-Mann-Straße',
-      'Hermann-Hesse-Straße',
-      'Stefan-Zweig-Straße',
-      'Talstraße',
-      'Eichendorffstraße',
-      'Ginnizweilerstraße',
-      'Neusser Straße',
-      'Trierer Straße',
-      'Rathausstraße',
-      'Viktoriastraße',
-      'Ellener Straße',
-      'Rather Straße',
-      'Arnoldusstraße',
-      'Alte Kirchstraße',
+      'Bürgewaldstraße', 'Auf dem Driesch', 'Borchertstraße', 'Ricarda-Huch-Straße',
+      'Thomas-Mann-Straße', 'Hermann-Hesse-Straße', 'Stefan-Zweig-Straße', 'Talstraße',
+      'Eichendorffstraße', 'Ginnizweilerstraße', 'Neusser Straße', 'Trierer Straße',
+      'Rathausstraße', 'Viktoriastraße', 'Ellener Straße', 'Rather Straße',
+      'Arnoldusstraße', 'Alte Kirchstraße', 'Am Ehrenmal', 'Am Flutgraben',
+      'An der Ziegelei', 'Bendenstraße', 'Birkenallee', 'Dürener Straße',
+      'Eifelstraße', 'Fichtenstraße', 'Gartenstraße', 'Goethestraße',
+      'Hauptstraße', 'Heinrich-Böll-Straße', 'Im Wingert', 'Jahnstraße',
+      'Kirchstraße', 'Lindenstraße', 'Mühlenstraße', 'Nideggener Straße',
+      'Parkstraße', 'Ringstraße', 'Schillerstraße', 'Schulstraße',
+      'Waldstraße', 'Wiesenstraße',
     ];
 
     function levenshtein(a, b) {
@@ -2123,16 +2600,19 @@
         return;
       }
 
+      const urgent = !!document.getElementById('letterUrgentCheck')?.checked;
       const newLetter = {
         id: 'ltr_' + Date.now(),
         subscriber: name,
         street: street,
         hnr: hnr,
+        urgent: urgent,
         lat: coords.lat,
         lng: coords.lng,
         done: false,
         date: new Date().toISOString().slice(0, 10),
       };
+      if (document.getElementById('letterUrgentCheck')) document.getElementById('letterUrgentCheck').checked = false;
 
       tempLetters.push(newLetter);
       localStorage.setItem(TEMP_LETTERS_KEY, JSON.stringify(tempLetters));
@@ -2146,8 +2626,14 @@
       showToast(`✉️ تمت إضافة الجواب: ${street} ${hnr}`);
     }
 
-    // Initial Render
-    rebuildMarkersAndUI();
+    // Auto-unlock if user checked "Remember on this device", otherwise show Password Lock Screen
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', () => {
+        if (typeof tryAutoUnlock === 'function') tryAutoUnlock();
+      });
+    } else {
+      if (typeof tryAutoUnlock === 'function') tryAutoUnlock();
+    }
   </script>
 </body>
 </html>
