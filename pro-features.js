@@ -388,6 +388,24 @@
 
   window.announceStop = function (stop) {
     if (!PRO.settings.voiceEnabled || !stop) return;
+    const isDe = window.PRO3 && PRO3.lang === 'de';
+    if (isDe) {
+      let msg = stop.isLetter
+        ? `${stop.urgent ? 'Achtung Einschreiben. ' : 'Zusatzbrief. '}${stop.street} Nummer ${stop.hnr}`
+        : `Nächstes Haus ${stop.street} Nummer ${stop.hnr}`;
+      if (stop.count > 1) msg += `. Achtung, ${stop.count} Zeitungen`;
+      if (stop.note && !stop.isLetter) msg += `. Hinweis: ${stop.note}`;
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(msg);
+          u.lang = 'de-DE';
+          u.rate = 1.05;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (e) {}
+      return;
+    }
     let msg = stop.isLetter
       ? `${stop.urgent ? 'تنبيه جواب مهم. ' : 'جواب مؤقت. '}${stop.street} رقم ${stop.hnr}`
       : `البيت التالي ${stop.street} رقم ${stop.hnr}`;
@@ -696,18 +714,19 @@
       etaStr = etaDate.toTimeString().slice(0, 5);
     }
 
+    const isDeShift = window.PRO3 && PRO3.lang === 'de';
     const kmStr = PRO.shift.distanceM >= 1000
-      ? `${(PRO.shift.distanceM / 1000).toFixed(2)} كم`
-      : `${Math.round(PRO.shift.distanceM)} م`;
+      ? `${(PRO.shift.distanceM / 1000).toFixed(2)} ${isDeShift ? 'km' : 'كم'}`
+      : `${Math.round(PRO.shift.distanceM)} ${isDeShift ? 'm' : 'م'}`;
 
     document.getElementById('shiftTimeVal').textContent = PRO.shift.startTime ? formatDuration(elapsedMs) : '00:00';
-    document.getElementById('shiftPaceVal').textContent = pace > 0 ? `${pace}/س` : '--';
+    document.getElementById('shiftPaceVal').textContent = pace > 0 ? `${pace}${isDeShift ? '/Std' : '/س'}` : '--';
     document.getElementById('shiftDistVal').textContent = kmStr;
-    document.getElementById('shiftEtaVal').textContent = etaStr;
+    document.getElementById('shiftEtaVal').textContent = etaStr === 'تم ✓' && isDeShift ? 'Fertig ✓' : etaStr;
 
     const btn = document.getElementById('shiftStartBtn');
     if (btn) {
-      btn.textContent = PRO.shift.active ? '⏹️ إنهاء' : '▶️ ابدأ';
+      btn.textContent = PRO.shift.active ? (isDeShift ? '⏹️ Ende' : '⏹️ إنهاء') : (isDeShift ? '▶️ Start' : '▶️ ابدأ');
       btn.className = PRO.shift.active
         ? 'px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black'
         : 'px-2 py-0.5 rounded-full bg-[#137333] text-white text-[10px] font-black';
