@@ -80,6 +80,8 @@
     }
 
     updateBezirkBadgeUI();
+    const dlIn = document.getElementById('deadlineTimeInput');
+    if (dlIn) dlIn.value = PRO2.deadlineHHMM;
     fetchDuerenWeather();
     setInterval(fetchDuerenWeather, 15 * 60 * 1000);
     setInterval(checkDeadlineGuard, 20 * 1000);
