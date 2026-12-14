@@ -219,8 +219,18 @@
       });
     }
 
-    // Apply saved pro UI settings
+    // Apply saved pro UI settings & re-bind persisted sensors
     applyProSettingsUI();
+    if (PRO.settings.compassEnabled) {
+      window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+      window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+    }
+    if (PRO.settings.wakeLockEnabled) {
+      requestWakeLock();
+      window.addEventListener('pointerdown', () => {
+        if (PRO.settings.wakeLockEnabled && !PRO.wakeLockSentinel) requestWakeLock();
+      }, { once: true });
+    }
     updateShiftBar();
     startShiftTicker();
     if (typeof window.initProSuiteV2 === 'function') window.initProSuiteV2();
