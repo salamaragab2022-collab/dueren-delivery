@@ -234,6 +234,7 @@
     updateShiftBar();
     startShiftTicker();
     if (typeof window.initProSuiteV2 === 'function') window.initProSuiteV2();
+    if (typeof window.initProSuiteV3 === 'function') window.initProSuiteV3();
     if (typeof window.attachSwipeHandlers === 'function') window.attachSwipeHandlers();
   }
 
@@ -1492,7 +1493,11 @@
 
   function renderProReportTab() {
     const pre = document.getElementById('proReportPreview');
-    if (pre) pre.textContent = buildShiftReportText();
+    if (pre) {
+      pre.textContent = (window.PRO3 && PRO3.lang === 'de' && typeof buildGermanShiftReport === 'function')
+        ? buildGermanShiftReport()
+        : buildShiftReportText();
+    }
 
     const histEl = document.getElementById('proShiftHistoryList');
     if (!histEl) return;
