@@ -353,58 +353,143 @@
     const lines = rawText
       .split(/\r?\n/)
       .map((l) => l.replace(/[|_~*•«»<>[\]{}]+/g, ' ').replace(/\s+/g, ' ').trim())
-      .filter((l) => l.length >= 4);
+      .filter((l) => l.length >= 2);
 
     const results = [];
-    const streetRegex =
+    const streetWithHnrRegex =
       /([A-ZÄÖÜa-zäöüß\-\.\s]{3,36}?(?:str\.|straße|strasse|weg|platz|allee|gasse|ring|damm|ufer|hof|pfad|kamp|busch|feld|berg|garten|acker|driesch))\s+(\d{1,3}\s*[a-zA-Z]?)/i;
+    const streetHeaderOnlyRegex =
+      /^([A-ZÄÖÜa-zäöüß\-\.\s]{3,36}?(?:str\.?|straße|strasse|weg|platz|allee|gasse|ring|damm|ufer|hof|pfad|kamp|busch|feld|berg|garten|acker|driesch))$/i;
+    const zustellbuchRowRegex =
+      /^(\d{1,3}\s*[a-zA-Z]?)\s+(AZ\s*DN|DN\s*AZ|AZ|FAZ|SZ|BILD|WELT|WAMS|KSTA|EXPRESS|RHEINISCHE|SONNTAG|HANDELSBLATT)\b\s*(.*)$/i;
     const prodRegex = /\b(AZ\s*DN|DN\s*AZ|AZ|FAZ|SZ|BILD|WELT|WAMS|KSTA|RHEINISCHE|SONNTAG|EXPRESS|HANDELSBLATT)\b/i;
+    const noteStartRegex = /\b(Ztg\.?|Bitte|Briefkasten|Rohr|Tor|Tür|Kiste|hinter|links|rechts|Klingel|Eingang|Garage)\b.*$/i;
 
     let currentSectionAction = 'add';
+    let currentStreet = '';
+
+    function pushOrMergeRow(entry) {
+      const existing = results.find(
+        (r) =>
+          r.street.toLowerCase() === entry.street.toLowerCase() &&
+          r.hnr.toLowerCase() === entry.hnr.toLowerCase() &&
+          r.action === entry.action
+      );
+      if (existing) {
+        existing.count = (existing.count || 1) + (entry.count || 1);
+        if (entry.prod && !existing.prod.includes(entry.prod)) {
+          existing.prod = `${existing.prod} + ${entry.prod}`;
+        }
+        if (entry.subscriber && !existing.subscriber.includes(entry.subscriber)) {
+          existing.subscriber = `${existing.subscriber} & ${entry.subscriber}`;
+        }
+        if (entry.note && !existing.note.includes(entry.note)) {
+          existing.note = existing.note ? `${existing.note} | ${entry.note}` : entry.note;
+        }
+        return;
+      }
+      // Flag whether this address is brand new compared to current BASE_STOPS
+      const inBase = (window.BASE_STOPS || []).some(
+        (s) =>
+          s.street.toLowerCase() === entry.street.toLowerCase() &&
+          s.hnr.toLowerCase() === entry.hnr.toLowerCase()
+      );
+      entry.isNewComparedToBase = !inBase && entry.action === 'add';
+      results.push(entry);
+    }
 
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
 
-      // Detect section headers on German newspaper sheets
-      if (/\b(urlaub|unterbrechung|pause|vorübergehend\s*eingestellt)\b/i.test(line)) {
-        currentSectionAction = 'pause';
-      } else if (/\b(abgang|abgänge|kündigung|ende|nicht\s*mehr|eingestellt|keine\s*zustellung)\b/i.test(line)) {
+      // Skip table headers & metadata lines from Zustellbuch
+      if (/^(zustellbuch|bezirk|abladestelle|ort|straße|hnr\s+prod|seite\s*\d|düren\s*,?\s*$|^düren$)/i.test(line)) {
+        continue;
+      }
+
+      // Detect section dividers (especially Zustellbuch's "Für die folgenden Adressen findet keine Zustellung")
+      if (/(keine\s*zustellung|findet\s*keine|abgang|abgänge|kündigung|eingestellt)/i.test(line)) {
         currentSectionAction = 'remove';
-      } else if (/\b(zugang|zugänge|neukunde|neu|nachlieferung|probeabo|wiederaufnahme)\b/i.test(line)) {
+        currentStreet = '';
+        continue;
+      }
+      if (/\b(urlaub|unterbrechung|pause|vorübergehend)\b/i.test(line)) {
+        currentSectionAction = 'pause';
+      } else if (/\b(zugang|zugänge|neukunde|nachlieferung|probeabo|wiederaufnahme)\b/i.test(line)) {
         currentSectionAction = 'add';
       }
 
-      const sm = line.match(streetRegex);
+      // 1) Zustellbuch street header line (e.g., "Auf dem Driesch", "Bürgewaldstr.", "Eichendorffstr.")
+      const sh = line.match(streetHeaderOnlyRegex);
+      if (sh && !/\d/.test(line)) {
+        currentStreet = typeof normalizeStreetName === 'function' ? normalizeStreetName(sh[1]) : sh[1].trim();
+        continue;
+      }
+
+      // 2) Zustellbuch subscriber row under currentStreet (e.g., "1 a AZ DN Schumacher, Hans Ztg bitte ganz...")
+      const zr = line.match(zustellbuchRowRegex);
+      if (zr && currentStreet) {
+        const hnr = zr[1].replace(/\s+/g, '');
+        const prod = zr[2].toUpperCase().replace(/\s+/g, ' ');
+        let rest = (zr[3] || '').trim();
+
+        let note = '';
+        const nm = rest.match(noteStartRegex);
+        if (nm) {
+          note = nm[0].trim();
+          rest = rest.slice(0, nm.index).trim();
+        }
+        const subscriber = rest
+          .replace(/[^A-ZÄÖÜa-zäöüß\-\,\s&]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim() || 'مشترك جديد';
+
+        const dates = line.match(/\d{1,2}\.\d{1,2}\.\d{2,4}/g) || [];
+        let pauseFrom = '', pauseUntil = '';
+        if (currentSectionAction === 'pause' && dates.length >= 1) {
+          pauseFrom = convertGermanDate(dates[0]);
+          pauseUntil = dates.length >= 2 ? convertGermanDate(dates[1]) : pauseFrom;
+        }
+
+        pushOrMergeRow({
+          id: 'sh_' + Date.now() + '_' + results.length,
+          action: currentSectionAction,
+          street: currentStreet,
+          hnr,
+          subscriber,
+          prod,
+          count: 1,
+          note,
+          pauseFrom,
+          pauseUntil,
+        });
+        continue;
+      }
+
+      // 3) Fallback: single-line "Street HNr ..." format (Änderungsliste)
+      const sm = line.match(streetWithHnrRegex);
       if (!sm) continue;
 
       const street = typeof normalizeStreetName === 'function' ? normalizeStreetName(sm[1]) : sm[1].trim();
       const hnr = sm[2].replace(/\s+/g, '');
-
-      // Combine neighboring lines (above and below) to find Name, Product, Dates & Notes
       const ctx = [lines[i - 1] || '', line, lines[i + 1] || ''].join(' | ');
+
       let action = currentSectionAction;
       if (/\b(urlaub|unterbrechung|pause)\b/i.test(line)) action = 'pause';
       else if (/\b(abgang|kündigung|ende|keine\s*zustellung)\b/i.test(line)) action = 'remove';
       else if (/\b(zugang|neu|probeabo|nachlieferung)\b/i.test(line)) action = 'add';
 
-      // Extract product
       const pm = ctx.match(prodRegex);
       const prod = pm ? pm[1].toUpperCase().replace(/\s+/g, ' ') : 'AZ DN';
-
-      // Extract count (e.g., 2x or "2 Stk")
       const cm = line.match(/\b([2-9])\s*(?:x|stk|ex)\b/i);
       const count = cm ? parseInt(cm[1], 10) : 1;
 
-      // Extract Urlaub dates (e.g., 15.12.2026 - 22.12.2026)
       const dates = ctx.match(/\d{1,2}\.\d{1,2}\.\d{2,4}/g) || [];
-      let pauseFrom = '';
-      let pauseUntil = '';
+      let pauseFrom = '', pauseUntil = '';
       if (action === 'pause' && dates.length >= 1) {
         pauseFrom = convertGermanDate(dates[0]);
         pauseUntil = dates.length >= 2 ? convertGermanDate(dates[1]) : pauseFrom;
       }
 
-      // Extract subscriber name (text on same line excluding street/hnr/prod, or previous line)
       let nameCandidate = line
         .replace(sm[0], ' ')
         .replace(prodRegex, ' ')
@@ -414,37 +499,29 @@
         .replace(/\s+/g, ' ')
         .trim();
 
-      if (nameCandidate.length < 3 && i > 0 && !streetRegex.test(lines[i - 1])) {
-        const prev = lines[i - 1]
-          .replace(/\b(zugang|abgang|urlaub|neu|pause|bezirk|zu\d+|datum|seite|blatt)\b/gi, ' ')
-          .replace(/[^A-ZÄÖÜa-zäöüß\-\,\s&]/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
-        if (prev.length >= 3 && prev.length <= 42) nameCandidate = prev;
-      }
-
-      // Extract note if next line has delivery hint
       let note = '';
-      if (i + 1 < lines.length && /(briefkasten|rohr|tor|tür|hinter|links|rechts|klingel|eingang|treppe|garage)/i.test(lines[i + 1])) {
-        note = lines[i + 1];
-      }
+      const nm2 = line.match(noteStartRegex);
+      if (nm2) note = nm2[0].trim();
 
-      // Deduplicate same street+hnr within this scan
-      if (!results.some((r) => r.street.toLowerCase() === street.toLowerCase() && r.hnr.toLowerCase() === hnr.toLowerCase())) {
-        results.push({
-          id: 'sh_' + Date.now() + '_' + results.length,
-          action,
-          street,
-          hnr,
-          subscriber: nameCandidate || 'مشترك جديد',
-          prod,
-          count,
-          note,
-          pauseFrom,
-          pauseUntil,
-        });
-      }
+      pushOrMergeRow({
+        id: 'sh_' + Date.now() + '_' + results.length,
+        action,
+        street,
+        hnr,
+        subscriber: nameCandidate || 'مشترك جديد',
+        prod,
+        count,
+        note,
+        pauseFrom,
+        pauseUntil,
+      });
     }
+
+    // Sort brand-new / pause / remove entries to the top so user sees changes immediately!
+    results.sort((a, b) => {
+      const score = (x) => (x.isNewComparedToBase ? 0 : x.action !== 'add' ? 1 : 2);
+      return score(a) - score(b);
+    });
 
     return results;
   }
@@ -533,11 +610,14 @@
     list.innerHTML = PRO3.sheetRows.map((row, idx) => `
       <div class="p-2.5 rounded-xl border space-y-1.5 text-xs" style="background: var(--surface-2); border-color: var(--border);">
         <div class="flex items-center justify-between gap-2">
-          <select onchange="PRO3.sheetRows[${idx}].action = this.value; renderSheetRowsUI();" class="px-2 py-1 rounded-lg border text-xs font-black" style="background: var(--surface); border-color: var(--border);">
-            <option value="add" ${row.action === 'add' ? 'selected' : ''}>➕ جريدة جديدة (Zugang)</option>
-            <option value="pause" ${row.action === 'pause' ? 'selected' : ''}>🏖️ إجازة (Urlaub)</option>
-            <option value="remove" ${row.action === 'remove' ? 'selected' : ''}>❌ إيقاف (Abgang)</option>
-          </select>
+          <div class="flex items-center gap-1.5">
+            ${row.isNewComparedToBase ? '<span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">🆕 جديد</span>' : ''}
+            <select onchange="PRO3.sheetRows[${idx}].action = this.value; renderSheetRowsUI();" class="px-2 py-1 rounded-lg border text-xs font-black" style="background: var(--surface); border-color: var(--border);">
+              <option value="add" ${row.action === 'add' ? 'selected' : ''}>➕ جريدة (Zugang / Stamm)</option>
+              <option value="pause" ${row.action === 'pause' ? 'selected' : ''}>🏖️ إجازة (Urlaub)</option>
+              <option value="remove" ${row.action === 'remove' ? 'selected' : ''}>❌ لا توزع (keine Zustellung)</option>
+            </select>
+          </div>
           <button type="button" onclick="PRO3.sheetRows.splice(${idx},1); renderSheetRowsUI();" class="text-red-500 font-black px-1.5">✕</button>
         </div>
 
