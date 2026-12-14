@@ -34,6 +34,7 @@
   <script src="./encrypted-data.js"></script>
   <script src="./pro-features.js"></script>
   <script src="./pro-suite-v2.js"></script>
+  <script src="./pro-suite-v3.js"></script>
 
   <style>
     :root {
@@ -441,7 +442,39 @@
           class="shrink-0 bg-[#d93025] hover:bg-red-700 active:scale-95 text-white border border-red-800 rounded-full px-3.5 py-1.5 text-xs font-black shadow-md flex items-center gap-1.5 transition"
         >
           <span>📷</span>
-          <span>تصوير جواب</span>
+          <span id="lblScanLetter">تصوير جواب</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="openSheetScannerModal()"
+          class="shrink-0 bg-purple-700 hover:bg-purple-800 active:scale-95 text-white border border-purple-900 rounded-full px-3.5 py-1.5 text-xs font-black shadow-md flex items-center gap-1.5 transition"
+          title="تصوير ورقتي التغييرات اليومية (Änderungsliste)"
+        >
+          <span>📄</span>
+          <span id="lblSheetScan">ورقة التغييرات</span>
+        </button>
+
+        <button
+          type="button"
+          id="travelModePill"
+          onclick="cycleTravelMode()"
+          class="shrink-0 bg-teal-600 text-white border border-teal-700 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition active:scale-95"
+          title="تغيير وضع الحركة (مشي / عجلة / سيارة)"
+        >
+          <span>🚶</span>
+          <span>مشي</span>
+        </button>
+
+        <button
+          type="button"
+          id="langPill"
+          onclick="toggleAppLanguage()"
+          class="shrink-0 bg-slate-800 text-white border border-slate-600 rounded-full px-3 py-1.5 text-xs font-black shadow-md flex items-center gap-1 transition active:scale-95"
+          title="تبديل اللغة عربي / ألماني (AR / DE)"
+        >
+          <span>🌐</span>
+          <span id="langPillText" class="font-latin">DE</span>
         </button>
 
         <button
@@ -960,7 +993,7 @@
   <div id="proToolsModal" class="fixed inset-0 z-[2150] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h2 class="text-sm sm:text-base font-black">⚙️ الأدوات الاحترافية (Düren Pro)</h2>
+        <h2 id="proModalTitle" class="text-sm sm:text-base font-black">⚙️ الأدوات الاحترافية (Düren Pro)</h2>
         <button type="button" onclick="closeProToolsModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
@@ -1092,8 +1125,11 @@
           <pre id="proReportPreview" class="p-3 rounded-xl border text-xs font-bold whitespace-pre-wrap leading-relaxed" style="background: var(--surface-2); border-color: var(--border);"></pre>
           <div class="grid grid-cols-2 gap-2">
             <button type="button" onclick="copyShiftReport()" class="py-2.5 rounded-xl bg-[#1a73e8] text-white text-xs font-black shadow">📋 نسخ التقرير</button>
-            <button type="button" onclick="shareShiftWhatsApp()" class="py-2.5 rounded-xl bg-[#25D366] text-white text-xs font-black shadow">💬 إرسال واتساب</button>
+            <button type="button" onclick="shareShiftWhatsApp()" class="py-2.5 rounded-xl bg-[#25D366] text-white text-xs font-black shadow">💬 واتساب (عربي)</button>
           </div>
+          <button type="button" onclick="shareGermanReportWhatsApp()" class="w-full py-2.5 rounded-xl bg-slate-900 text-amber-300 text-xs font-black shadow">
+            🇩🇪 إرسال تقرير ألماني رسمي للمدير (واتساب)
+          </button>
           <div class="space-y-1.5">
             <div class="text-xs font-black">📅 سجل الورديات السابقة:</div>
             <div id="proShiftHistoryList" class="space-y-1.5"></div>
@@ -1241,6 +1277,49 @@
 
   <!-- Hidden Mailbox Photo Input -->
   <input type="file" id="mailboxPhotoInput" accept="image/*" capture="environment" class="hidden" onchange="handleMailboxPhotoSelected(event)" />
+
+  <!-- Daily Change-Sheet Scanner Modal (Änderungsliste — 1–2+ Pages) -->
+  <div id="sheetScannerModal" class="fixed inset-0 z-[2220] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
+      <div class="bg-purple-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
+        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورقة الجرائد اليومية (Änderungsliste)</h3>
+        <button type="button" onclick="closeSheetScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="p-3.5 overflow-y-auto space-y-3">
+        <div class="text-xs p-2.5 rounded-xl border leading-relaxed" style="background: var(--surface-2); border-color: var(--border); color: var(--muted);">
+          صوّر <b>ورقة أو ورقتين التغييرات اليومية</b> اللي بتيجي مع الجرائد (Zugang / Neu / Urlaub / Abgang) — التطبيق هيقرأ كل الأسماء والعناوين وأسماء الجرائد ويضيفهم للخريطة والقائمة تلقائياً!
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="document.getElementById('sheetCamSingleInput').click()" class="py-2.5 px-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow">
+            📸 تصوير ورقة بالكاميرا
+          </button>
+          <button type="button" onclick="document.getElementById('sheetMultiFileInput').click()" class="py-2.5 px-3 rounded-xl bg-[#1a73e8] hover:bg-blue-700 text-white text-xs font-black shadow">
+            📚 اختيار ورقتين أو أكثر
+          </button>
+        </div>
+
+        <input type="file" id="sheetCamSingleInput" accept="image/*" capture="environment" class="hidden" onchange="handleChangeSheetPhotos(event)" />
+        <input type="file" id="sheetMultiFileInput" accept="image/*" multiple class="hidden" onchange="handleChangeSheetPhotos(event)" />
+
+        <div id="sheetOcrStatus" class="hidden text-xs font-bold p-2.5 rounded-xl"></div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black">📋 العناوين والأسماء المستخرجة (قابلة للتعديل):</span>
+          <button type="button" onclick="addManualSheetRow()" class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 text-[11px] font-black">➕ إضافة سطر</button>
+        </div>
+
+        <div id="sheetParsedList" class="space-y-2 max-h-60 overflow-y-auto"></div>
+
+        <textarea id="sheetRawText" rows="3" dir="ltr" placeholder="النص الخام المقروء من الورقة..." class="hidden w-full p-2 rounded-xl border text-[11px] font-latin" style="background: var(--surface-2); border-color: var(--border);"></textarea>
+
+        <button type="button" id="applySheetBtn" onclick="applyParsedSheetChanges()" class="hidden w-full py-3 rounded-xl bg-[#137333] hover:bg-emerald-800 text-white text-sm font-black shadow-lg">
+          ✓ تطبيق كل التغييرات على الخريطة والقائمة
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- Per-House Delivery History Modal -->
   <div id="houseHistModal" class="fixed inset-0 z-[2320] hidden items-center justify-center bg-black/75 p-4">
@@ -1516,7 +1595,8 @@
           continue;
         }
         const d = distMeters(lat, lng, stop.lat, stop.lng);
-        if (d <= PROXIMITY_ALERT_METERS && !alertedSpecialIds.has(stop.id)) {
+        const proxRadius = window.DYNAMIC_PROXIMITY_METERS || PROXIMITY_ALERT_METERS;
+        if (d <= proxRadius && !alertedSpecialIds.has(stop.id)) {
           alertedSpecialIds.add(stop.id);
           if (proximityAlertsEnabled) {
             playSubtleChime();
@@ -1998,8 +2078,12 @@
       document.getElementById('navHnr').textContent = target.hnr;
       document.getElementById('navBadge').textContent = isLtr ? 'جواب ✉️' : `#${target.id}`;
       document.getElementById('navDirectionLabel').textContent = userPos ? '🎯 الأقرب لموقعك' : '⬆️ المحطة التالية';
-      const mins = Math.max(1, Math.round(bestD / 75));
-      document.getElementById('navDistTime').textContent = `${Math.round(bestD)} م (${mins} د مشي)`;
+      const tMode = typeof getActiveTravelMode === 'function' ? getActiveTravelMode() : { speedMpm: 75, ar: 'مشي', de: 'Zu Fuß' };
+      const mins = Math.max(1, Math.round(bestD / tMode.speedMpm));
+      const isDe = window.PRO3 && PRO3.lang === 'de';
+      document.getElementById('navDistTime').textContent = isDe
+        ? `${Math.round(bestD)} m (${mins} Min ${tMode.de})`
+        : `${Math.round(bestD)} م (${mins} د ${tMode.ar})`;
       document.getElementById('navStreet').textContent = `${target.street} ${target.hnr}`;
       document.getElementById('navMeta').textContent = `👤 ${target.subscriber} • ${target.prod}`;
 
