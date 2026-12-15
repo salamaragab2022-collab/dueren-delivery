@@ -96,21 +96,10 @@
   };
 
   window.renderPickupBundleCounter = function () {
-    const el = document.getElementById('pickupBundleBar');
-    if (!el) return;
-    const { counts, totalCopies, pausedCount } = computePickupBundleSummary();
-    const isDe = PRO3.lang === 'de';
-    const breakdown = Object.entries(counts)
-      .map(([prod, n]) => `${n}× ${prod}`)
-      .join(' + ');
-
-    const pausedTxt = pausedCount > 0
-      ? (isDe ? ` (${pausedCount} Urlaub)` : ` (خصم ${pausedCount} إجازة)`)
-      : '';
-
-    el.innerHTML = isDe
-      ? `<span>📦 <b>Abladestelle heute:</b> <span class="font-latin">${breakdown || '0'}</span> = <b>${totalCopies} Ztg.</b>${pausedTxt}</span>`
-      : `<span>📦 <b>المطلوب عند الاستلام:</b> <span class="font-latin">${breakdown || '0'}</span> = <b>${totalCopies} جريدة</b>${pausedTxt}</span>`;
+    if (typeof window.updateRemainingBagBar === 'function') {
+      window.updateRemainingBagBar();
+      return;
+    }
   };
 
   window.checkPickupBundleProximity = function (lat, lng) {
@@ -981,6 +970,7 @@
 
     localStorage.setItem('dueren_pro_custom_stops_v1', JSON.stringify(window.BASE_STOPS));
     try { localStorage.setItem(K3.EXCLUDED_LIST, JSON.stringify(PRO3.excludedList)); } catch (e) {}
+    if (typeof window.markTodaysWorkSheetLoaded === 'function') window.markTodaysWorkSheetLoaded();
     if (typeof window.rebuildAllBaseMarkers === 'function') window.rebuildAllBaseMarkers();
     if (typeof window.rebuildExcludedMarkersAndBanner === 'function') rebuildExcludedMarkersAndBanner();
     if (typeof window.renderPickupBundleCounter === 'function') renderPickupBundleCounter();
