@@ -49,9 +49,9 @@
     const savedTab = localStorage.getItem(TAB_KEY) || 'map';
     setMobileTab(savedTab);
 
-    // Keep map unobstructed by default on mobile; user can tap ⚡ to open full strip anytime
+    // Keep map unobstructed by default; user can tap ⚡ to open full strip anytime
     const tb = document.getElementById('topMapToolbar');
-    if (tb && window.innerWidth < 768) {
+    if (tb) {
       tb.classList.add('toolbar-collapsed');
       toolbarOpen = false;
     }
