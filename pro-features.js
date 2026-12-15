@@ -436,11 +436,14 @@
   };
 
   // --------------------------------------------------------------------------
-  // FEATURE #3: PRO SMOOTH COMPASS ENGINE (60FPS LOW-PASS + RADAR CONE + DIAL)
+  // FEATURE #3: 3-LAYER HYBRID PRO COMPASS (SENSOR + QUATERNION + GPS COURSE)
   // --------------------------------------------------------------------------
   let rawHeadingTarget = 0;
   let smoothHeadingUnwrapped = 0;
   let hasAbsoluteSensor = false;
+  let lastHardwareCompassTs = 0;
+  let prevGpsForHeading = null;
+  let absSensorInstance = null;
   let compassRafId = null;
 
   function computeBearingDeg(lat1, lon1, lat2, lon2) {
@@ -458,12 +461,44 @@
     return dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
   }
 
+  function startAbsoluteOrientationSensor() {
+    if (absSensorInstance) return;
+    if (typeof window.AbsoluteOrientationSensor !== 'function') return;
+    try {
+      const sensor = new window.AbsoluteOrientationSensor({ frequency: 30, referenceFrame: 'screen' });
+      sensor.addEventListener('reading', () => {
+        if (!PRO.settings.compassEnabled || !sensor.quaternion) return;
+        const [x, y, z, w] = sensor.quaternion;
+        const siny = 2 * (w * z + x * y);
+        const cosy = 1 - 2 * (y * y + z * z);
+        const yawDeg = (Math.atan2(siny, cosy) * 180) / Math.PI;
+        rawHeadingTarget = (360 - yawDeg + 360) % 360;
+        hasAbsoluteSensor = true;
+        lastHardwareCompassTs = Date.now();
+      });
+      sensor.addEventListener('error', () => {
+        absSensorInstance = null;
+      });
+      sensor.start();
+      absSensorInstance = sensor;
+    } catch (e) {
+      absSensorInstance = null;
+    }
+  }
+
+  function stopAbsoluteOrientationSensor() {
+    if (absSensorInstance) {
+      try { absSensorInstance.stop(); } catch (e) {}
+      absSensorInstance = null;
+    }
+  }
+
   function handleDeviceOrientation(ev) {
     if (!PRO.settings.compassEnabled) return;
     if (ev.type === 'deviceorientationabsolute' && ev.alpha !== null) {
       hasAbsoluteSensor = true;
     } else if (ev.type === 'deviceorientation' && hasAbsoluteSensor && typeof ev.webkitCompassHeading !== 'number') {
-      return; // Avoid fighting between absolute and relative sensors on Android
+      return;
     }
 
     let heading = null;
@@ -475,20 +510,21 @@
     }
     if (heading === null) return;
     rawHeadingTarget = heading;
+    lastHardwareCompassTs = Date.now();
   }
 
   function startCompassLoop() {
+    startAbsoluteOrientationSensor();
     if (compassRafId) cancelAnimationFrame(compassRafId);
     const step = () => {
       if (!PRO.settings.compassEnabled) {
         compassRafId = null;
         return;
       }
-      // Shortest-arc continuous angular interpolation (eliminates 359° -> 0° spin!)
       const currentMod = ((smoothHeadingUnwrapped % 360) + 360) % 360;
       let delta = ((rawHeadingTarget - currentMod + 540) % 360) - 180;
       if (Math.abs(delta) > 0.15) {
-        smoothHeadingUnwrapped += delta * 0.16;
+        smoothHeadingUnwrapped += delta * 0.18;
       }
 
       const normDeg = ((smoothHeadingUnwrapped % 360) + 360) % 360;
@@ -500,20 +536,17 @@
   }
 
   function renderCompassVisuals(unwrappedDeg, normDeg) {
-    // 1. Rotate map smoothly without CSS transition fighting
     const mapEl = document.getElementById('map');
     if (mapEl) {
       mapEl.style.transition = 'none';
       mapEl.style.transform = `rotate(${-unwrappedDeg.toFixed(2)}deg) scale(1.32)`;
     }
 
-    // 2. Rotate Google-Maps style blue radar cone on user GPS dot
     const cone = document.getElementById('userHeadingArrow');
     if (cone) {
       cone.style.transform = `rotate(${unwrappedDeg.toFixed(2)}deg)`;
     }
 
-    // 3. Update Pro Compass Dial HUD (North ring + live degrees + target house bearing dot)
     const dial = document.getElementById('proCompassDial');
     if (dial) {
       dial.classList.remove('hidden');
@@ -521,7 +554,11 @@
       const ring = document.getElementById('compassRoseRing');
       if (ring) ring.style.transform = `rotate(${-unwrappedDeg.toFixed(2)}deg)`;
       const degTxt = document.getElementById('compassDegText');
-      if (degTxt) degTxt.textContent = `${Math.round(normDeg)}° ${headingToCardinal(normDeg)}`;
+      const sensorLive = Date.now() - lastHardwareCompassTs < 4000;
+      if (degTxt) {
+        degTxt.textContent = `${Math.round(normDeg)}° ${headingToCardinal(normDeg)}`;
+        degTxt.style.color = sensorLive ? '#34d399' : '#fbbf24';
+      }
 
       const targetDot = document.getElementById('compassTargetBearing');
       if (targetDot && window.userPos && window.currentNavTarget) {
@@ -545,6 +582,7 @@
       rawHeadingTarget = deg;
     }
     if (!PRO.settings.compassEnabled) {
+      stopAbsoluteOrientationSensor();
       if (compassRafId) {
         cancelAnimationFrame(compassRafId);
         compassRafId = null;
@@ -568,8 +606,7 @@
         try {
           const perm = await DeviceOrientationEvent.requestPermission();
           if (perm !== 'granted') {
-            showToast('⚠️ لم يتم منح صلاحية البوصلة.');
-            return;
+            showToast('⚠️ لم يتم منح صلاحية البوصلة — سيتم استخدام اتجاه الـ GPS أثناء الحركة.');
           }
         } catch (e) {}
       }
@@ -578,7 +615,7 @@
       window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
       window.addEventListener('deviceorientation', handleDeviceOrientation, true);
       startCompassLoop();
-      showToast('🧭 تم تفعيل البوصلة الاحترافية (حركة ناعمة 60fps + اتجاه البيت التالي)');
+      showToast('🧭 تم تفعيل البوصلة الاحترافية (حساس الموبايل + اتجاه الـ GPS)');
     } else {
       PRO.settings.compassEnabled = false;
       window.removeEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
@@ -759,8 +796,25 @@
     if (PRO.shift.active) {
       PRO.shift.lastPos = { lat, lng };
     }
-    if (typeof heading === 'number' && !isNaN(heading) && PRO.settings.compassEnabled) {
-      applyCompassRotation(heading);
+    // GPS Course-Over-Ground fallback when hardware magnetometer is unavailable or idle
+    if (PRO.settings.compassEnabled) {
+      const hardwareActive = Date.now() - lastHardwareCompassTs < 3000;
+      if (!hardwareActive) {
+        if (typeof heading === 'number' && !isNaN(heading) && heading >= 0) {
+          applyCompassRotation(heading);
+        } else if (prevGpsForHeading) {
+          const movedM = distMeters(prevGpsForHeading.lat, prevGpsForHeading.lng, lat, lng);
+          if (movedM >= 3 && movedM <= 200) {
+            const course = computeBearingDeg(prevGpsForHeading.lat, prevGpsForHeading.lng, lat, lng);
+            applyCompassRotation(course);
+            prevGpsForHeading = { lat, lng };
+          }
+        } else {
+          prevGpsForHeading = { lat, lng };
+        }
+      } else {
+        prevGpsForHeading = { lat, lng };
+      }
     }
     checkArrivalOverlay(lat, lng);
     updateShiftBar();
