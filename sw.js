@@ -1,6 +1,6 @@
-const APP_CACHE = 'dueren-zu01055-app-v12';
-const TILE_CACHE = 'dueren-zu01055-tiles-v12';
-const RUNTIME_CACHE = 'dueren-zu01055-runtime-v12';
+const APP_CACHE = 'dueren-zu01055-app-v13';
+const TILE_CACHE = 'dueren-zu01055-tiles-v13';
+const RUNTIME_CACHE = 'dueren-zu01055-runtime-v13';
 const MAX_TILES = 600;
 
 const CORE_ASSETS = [
@@ -84,6 +84,7 @@ self.addEventListener('fetch', (event) => {
   // Map tiles: Cache-first with background refresh for fast offline/weak-signal rendering
   if (
     url.hostname.includes('tile.openstreetmap.org') ||
+    url.hostname.includes('basemaps.cartocdn.com') ||
     url.hostname.includes('server.arcgisonline.com')
   ) {
     event.respondWith(
