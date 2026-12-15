@@ -534,17 +534,20 @@
   }
 
   function renderCompassVisuals(unwrappedDeg, normDeg) {
+    // Keep Leaflet #map upright so dragging, tapping pins, and reading house numbers NEVER break!
     const mapEl = document.getElementById('map');
-    if (mapEl) {
-      mapEl.style.transition = 'none';
-      mapEl.style.transform = `rotate(${-unwrappedDeg.toFixed(2)}deg) scale(1.32)`;
+    if (mapEl && mapEl.style.transform) {
+      mapEl.style.transition = '';
+      mapEl.style.transform = '';
     }
 
+    // 1. Rotate Google-Maps style blue radar cone smoothly on the user's GPS dot
     const cone = document.getElementById('userHeadingArrow');
     if (cone) {
       cone.style.transform = `rotate(${unwrappedDeg.toFixed(2)}deg)`;
     }
 
+    // 2. Update Pro Compass Dial HUD (North ring + live degrees + next-house bearing dot)
     const dial = document.getElementById('proCompassDial');
     if (dial) {
       dial.classList.remove('hidden');
