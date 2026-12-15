@@ -21,9 +21,9 @@
   window.FP = {
     settings: {
       breadcrumbEnabled: true,
-      autoReroute: false,
+      autoReroute: true,
       autoDawnTheme: false,
-      hideDonePins: false,
+      hideDonePins: true,
       pinSize: 'normal', // 'normal' | 'large' | 'xlarge'
     },
     breadcrumbPts: [],
@@ -42,6 +42,13 @@
     try {
       const s = JSON.parse(localStorage.getItem(KF.SETTINGS) || '{}');
       Object.assign(FP.settings, s);
+      // One-time v19 upgrade: enforce requested defaults (Dark Mode + Auto-Reroute + Hide Done Pins)
+      if (!localStorage.getItem('dueren_v19_defaults_applied')) {
+        FP.settings.autoReroute = true;
+        FP.settings.hideDonePins = true;
+        saveFPSettings();
+        localStorage.setItem('dueren_v19_defaults_applied', '1');
+      }
       const today = new Date().toISOString().slice(0, 10);
       const bc = JSON.parse(localStorage.getItem(KF.BREADCRUMB) || 'null');
       if (bc && bc.date === today && Array.isArray(bc.pts)) {
@@ -63,6 +70,8 @@
 
   window.initFieldPack = function () {
     loadFP();
+    // Always Dark Mode by default as requested
+    document.body.classList.add('dark-ui');
     applyPinSizeUI();
     applyHideDonePins();
     applyAutoDawnTheme();
@@ -71,6 +80,65 @@
       drawBreadcrumbLine();
     }
     updateRemainingBagBar();
+    updateWideShiftDeliverBar();
+  };
+
+  // --------------------------------------------------------------------------
+  // WIDE ONE-TAP SHIFT DELIVERY BAR (APPEARS WHEN SHIFT STARTS WITH ▶️ ابدأ)
+  // --------------------------------------------------------------------------
+  window.updateWideShiftDeliverBar = function () {
+    const bar = document.getElementById('wideShiftDeliverBar');
+    if (!bar) return;
+    const isShiftActive = !!(window.PRO && PRO.shift && PRO.shift.active);
+    const target = window.currentNavTarget;
+
+    if (!isShiftActive) {
+      bar.classList.add('hidden');
+      return;
+    }
+
+    bar.classList.remove('hidden');
+
+    if (!target) {
+      document.getElementById('wsbHnr').textContent = '🎉';
+      document.getElementById('wsbStreet').textContent = 'تم تسليم جميع العناوين!';
+      document.getElementById('wsbSub').textContent = 'اضغط ⏹️ إنهاء لحفظ الوردية';
+      document.getElementById('wsbNote').classList.add('hidden');
+      document.getElementById('wsbActionHint').textContent = 'مكتمل ✓';
+      return;
+    }
+
+    const isLtr = !!target.isLetter;
+    document.getElementById('wsbHnr').textContent = target.hnr;
+    document.getElementById('wsbHnr').style.backgroundColor = isLtr ? '#d93025' : '#10b981';
+    document.getElementById('wsbHnr').style.color = isLtr ? '#ffffff' : '#052e16';
+    document.getElementById('wsbStreet').textContent = `${target.street} ${target.hnr}`;
+    const sideIcon = target.side === 'L' ? ' ⬅️' : target.side === 'R' ? ' ➡️' : '';
+    const mbIcon = target.mailboxType ? ` ${target.mailboxType}` : '';
+    document.getElementById('wsbSub').textContent = `👤 ${target.subscriber} • ${target.prod}${sideIcon}${mbIcon}`;
+    document.getElementById('wsbActionHint').textContent = 'اضغط هنا للتسليم ← التالي ✓';
+
+    const noteEl = document.getElementById('wsbNote');
+    if (target.note) {
+      noteEl.textContent = isLtr ? `✉️ ${target.note}` : `⚠️ ${target.note}`;
+      noteEl.classList.remove('hidden');
+    } else {
+      noteEl.classList.add('hidden');
+    }
+  };
+
+  window.tapWideShiftBarDeliver = function () {
+    const target = window.currentNavTarget;
+    if (!target) return;
+    if (!target.isLetter && (target.count || 1) > 1 && typeof requestStopToggleWithDoubleCheck === 'function') {
+      requestStopToggleWithDoubleCheck(target.id);
+      return;
+    }
+    completeCurrentNavStop();
+    if (window.currentNavTarget && window.map) {
+      window.map.flyTo([window.currentNavTarget.lat, window.currentNavTarget.lng], 18, { duration: 0.55 });
+    }
+    updateWideShiftDeliverBar();
   };
 
   // --------------------------------------------------------------------------
@@ -191,8 +259,9 @@
       }
     }
 
-    // #36 Update Live Remaining Bag Counter
+    // #36 Update Live Remaining Bag Counter & Wide Shift Bar
     updateRemainingBagBar();
+    updateWideShiftDeliverBar();
   };
 
   // --------------------------------------------------------------------------
