@@ -31,10 +31,11 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <script src="./encrypted-data.js?v=17"></script>
-  <script src="./pro-features.js?v=17"></script>
-  <script src="./pro-suite-v2.js?v=17"></script>
-  <script src="./pro-suite-v3.js?v=17"></script>
+  <script src="./encrypted-data.js?v=18"></script>
+  <script src="./pro-features.js?v=18"></script>
+  <script src="./pro-suite-v2.js?v=18"></script>
+  <script src="./pro-suite-v3.js?v=18"></script>
+  <script src="./pro-field-pack.js?v=18"></script>
 
   <style>
     :root {
@@ -95,6 +96,8 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
+      transform: scale(var(--pin-scale, 1));
+      transform-origin: bottom center;
       transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
@@ -371,18 +374,20 @@
   <header id="navHeader" class="bg-[#137333] text-white px-3 py-2.5 shadow-lg z-[1100] shrink-0 transition-colors duration-300">
     <div class="max-w-5xl mx-auto flex items-center justify-between gap-2.5">
       <div class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer" onclick="focusNextStop()">
-        <!-- House Number & Distance Box -->
-        <div class="bg-white text-[#137333] id-box rounded-2xl min-w-[60px] h-[52px] px-2 flex flex-col items-center justify-center shadow shrink-0" id="navBox" dir="ltr">
+        <!-- House Number & Distance Box + Live Bearing Arrow (#7) -->
+        <div class="relative bg-white text-[#137333] id-box rounded-2xl min-w-[60px] h-[52px] px-2 flex flex-col items-center justify-center shadow shrink-0" id="navBox" dir="ltr">
+          <span id="navBearingArrow" class="hidden absolute -top-2 -right-2 w-5 h-5 rounded-full bg-slate-900 text-amber-300 text-[11px] font-black flex items-center justify-center shadow" style="transition: transform 0.2s linear;">⬆️</span>
           <span class="font-latin text-lg font-black leading-none" id="navHnr">--</span>
           <span class="font-latin text-[10px] font-extrabold text-slate-600 mt-1" id="navBadge">#--</span>
         </div>
 
-        <!-- Street, Subscriber & Distance Info -->
+        <!-- Street, Subscriber, Combined Alert & After-Next Preview (#5, #11) -->
         <div class="flex-1 min-w-0">
           <div class="flex items-center gap-1.5 text-[11px] font-bold text-white/90">
             <span id="navDirectionLabel">⬆️ المحطة التالية</span>
             <span>•</span>
             <span id="navDistTime">جاري الحساب...</span>
+            <span id="navComboBadge" class="hidden px-1.5 py-0.5 rounded bg-red-600 text-white text-[9px] font-black animate-pulse">📰+✉️ معاً!</span>
             <span id="offlineBadge" class="hidden px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 text-[9px] font-black">بدون نت</span>
           </div>
           <div class="font-latin text-base sm:text-lg font-black truncate leading-tight" id="navStreet" dir="ltr" style="text-align:right;">
@@ -391,6 +396,7 @@
           <div class="text-xs text-white/95 font-semibold truncate" id="navMeta">
             🔒 البيانات مشفّرة
           </div>
+          <div id="navAfterNext" class="hidden text-[10px] font-extrabold text-emerald-100 truncate mt-0.5"></div>
           <div class="hidden mt-1 px-2 py-0.5 rounded-lg bg-amber-300 text-slate-950 text-[11px] font-black truncate" id="navNote"></div>
         </div>
       </div>
@@ -622,6 +628,36 @@
 
         <button
           type="button"
+          onclick="toggleBikeHudMode()"
+          class="shrink-0 bg-slate-900 text-emerald-300 border border-slate-700 rounded-full px-3 py-1.5 text-xs font-black shadow-md flex items-center gap-1 transition active:scale-95"
+          title="شاشة التركيز الكامل للعجلة (Bike HUD)"
+        >
+          <span>🚴</span>
+          <span>HUD</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleRainLock()"
+          class="shrink-0 bg-blue-50 text-blue-900 border border-blue-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition active:scale-95"
+          title="قفل لمس الشاشة ضد نقط المطر"
+        >
+          <span>🌧️</span>
+          <span>قفل المطر</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleHideDonePins()"
+          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition active:scale-95"
+          title="إخفاء الدبابيس المُسلّمة من الخريطة"
+        >
+          <span>👁️</span>
+          <span>إخفاء المنتهي</span>
+        </button>
+
+        <button
+          type="button"
           id="bigMapPill"
           onclick="toggleMinimizeList()"
           class="shrink-0 bg-emerald-700 text-white border border-emerald-900 rounded-full px-3 py-1.5 text-xs font-black shadow-md flex items-center gap-1 transition active:scale-95"
@@ -839,7 +875,12 @@
           <button type="button" class="filter-chip shrink-0 px-3 py-1 rounded-full text-xs font-extrabold border" style="background-color: var(--surface-2); border-color: var(--border); color: var(--muted);" onclick="setFilter('skipped', this)">
             ⏭️ مؤجّل (<span id="skippedCountBadge">0</span>)
           </button>
+          <button type="button" class="filter-chip shrink-0 px-2.5 py-1 rounded-full text-xs font-extrabold border" style="background-color: var(--surface-2); border-color: var(--border); color: #1a73e8;" onclick="setFilter('stage1', this)">م1</button>
+          <button type="button" class="filter-chip shrink-0 px-2.5 py-1 rounded-full text-xs font-extrabold border" style="background-color: var(--surface-2); border-color: var(--border); color: #9334e6;" onclick="setFilter('stage2', this)">م2</button>
+          <button type="button" class="filter-chip shrink-0 px-2.5 py-1 rounded-full text-xs font-extrabold border" style="background-color: var(--surface-2); border-color: var(--border); color: #fa7b17;" onclick="setFilter('stage3', this)">م3</button>
+          <button type="button" class="filter-chip shrink-0 px-2.5 py-1 rounded-full text-xs font-extrabold border" style="background-color: var(--surface-2); border-color: var(--border); color: #00897b;" onclick="setFilter('stage4', this)">م4</button>
         </div>
+        <div id="lettersStreetSummary" class="hidden text-[11px] font-bold px-2.5 py-1 rounded-xl bg-red-50 text-red-900 border border-red-200"></div>
       </div>
 
       <!-- Cards Checklist -->
@@ -928,9 +969,14 @@
           <div class="absolute inset-x-6 inset-y-6 border-2 border-dashed border-amber-400 rounded-lg pointer-events-none flex items-end justify-center pb-1">
             <span class="text-[11px] font-bold text-amber-300 bg-black/60 px-2 py-0.5 rounded">ضع الاسم والعنوان داخل الإطار</span>
           </div>
-          <button type="button" onclick="captureFromVideo()" class="w-full py-2.5 bg-[#1e8e3e] text-white text-xs font-black">
-            📸 التقاط وقراءة العنوان
-          </button>
+          <div class="flex">
+            <button type="button" onclick="captureFromVideo()" class="flex-1 py-2.5 bg-[#1e8e3e] text-white text-xs font-black">
+              📸 التقاط وقراءة العنوان
+            </button>
+            <button type="button" onclick="toggleScannerTorch()" class="px-3.5 py-2.5 bg-amber-400 text-slate-950 text-xs font-black">
+              🔦 فلاش
+            </button>
+          </div>
         </div>
 
         <img id="previewImg" class="hidden w-full max-h-36 object-contain rounded-xl border bg-black" alt="صورة الجواب" />
@@ -1112,6 +1158,38 @@
             <input type="time" id="deadlineTimeInput" value="06:00" onchange="setDeadlineTarget(this.value)" class="px-2 py-1 rounded-lg border text-xs font-latin font-black" style="background: var(--surface); border-color: var(--border);" />
           </div>
 
+          <!-- Field Pack Pro Controls (#3, #10, #33, #38, #39, #48) -->
+          <div class="p-3 rounded-xl border space-y-2 text-xs" style="background: var(--surface-2); border-color: var(--border);">
+            <div class="font-black">🛠️ إعدادات الميدان المتقدمة:</div>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>🟢 رسم مسارك الفعلي بالأخضر (Breadcrumb)</span>
+              <input type="checkbox" id="fpBreadcrumbChk" checked onchange="setFPBoolSetting('breadcrumbEnabled', this.checked)" class="w-4 h-4 accent-[#137333]" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>🔀 إعادة ترتيب تلقائي لو غيرت طريقك</span>
+              <input type="checkbox" id="fpAutoRerouteChk" onchange="setFPBoolSetting('autoReroute', this.checked)" class="w-4 h-4 accent-[#137333]" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>🌅 وضع ليلي/نهاري تلقائي حسب الشروق</span>
+              <input type="checkbox" id="fpAutoDawnChk" onchange="setFPBoolSetting('autoDawnTheme', this.checked)" class="w-4 h-4 accent-[#137333]" />
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span>👁️ إخفاء البيوت المُسلّمة من الخريطة</span>
+              <input type="checkbox" id="fpHideDoneChk" onchange="toggleHideDonePins(this.checked)" class="w-4 h-4 accent-[#137333]" />
+            </label>
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="font-bold">📍 حجم الدبابيس على الخريطة:</span>
+              <select id="fpPinSizeSel" onchange="setPinSizeMode(this.value)" class="px-2 py-1 rounded-lg border text-xs font-black" style="background: var(--surface); border-color: var(--border);">
+                <option value="normal">عادي</option>
+                <option value="large">كبير</option>
+                <option value="xlarge">ضخم</option>
+              </select>
+            </div>
+            <button type="button" onclick="toggleRouteWalkthrough()" class="w-full py-2 rounded-xl bg-purple-700 text-white text-xs font-black mt-1">
+              ▶️ جولة تدريبية لحفظ المنطقة (Walkthrough)
+            </button>
+          </div>
+
           <button type="button" onclick="lockAppNow()" class="w-full py-2.5 rounded-xl bg-red-600 text-white text-xs font-black">
             🔒 قفل التطبيق الآن بكلمة السر
           </button>
@@ -1273,6 +1351,26 @@
             </select>
           </div>
         </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="font-bold block mb-1">جانب الشارع (يمين / شمال)</label>
+            <select id="subSideIn" class="w-full px-2 py-2 rounded-xl border font-bold" style="background: var(--surface-2); border-color: var(--border);">
+              <option value="">غير محدد</option>
+              <option value="R">➡️ يمين الشارع</option>
+              <option value="L">⬅️ شمال الشارع</option>
+            </select>
+          </div>
+          <div>
+            <label class="font-bold block mb-1">نوع الصندوق</label>
+            <select id="subMailboxTypeIn" class="w-full px-2 py-2 rounded-xl border font-bold" style="background: var(--surface-2); border-color: var(--border);">
+              <option value="">📮 صندوق عادي</option>
+              <option value="🗞️">🗞️ أنبوب جرائد (Ztg-Rohr)</option>
+              <option value="🚪">🚪 خلف البوابة</option>
+              <option value="🏢">🏢 عمارة شقق</option>
+              <option value="🐕">🐕 احذر كلب</option>
+            </select>
+          </div>
+        </div>
         <div>
           <label class="font-bold block mb-1">ملاحظة خاصة (اختياري)</label>
           <input type="text" id="subNoteIn" placeholder="مثلاً: الصندوق خلف الباب" class="w-full px-3 py-2 rounded-xl border font-bold" style="background: var(--surface-2); border-color: var(--border);" />
@@ -1407,6 +1505,53 @@
   <div id="undoBar" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[2400] bg-slate-900 text-white px-4 py-2.5 rounded-full shadow-2xl items-center gap-3 text-xs font-black border border-white/20">
     <span id="undoBarText">✓ تم التسليم</span>
     <button type="button" onclick="triggerUndoDelivery()" class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-black active:scale-95">↩️ تراجع</button>
+  </div>
+
+  <!-- #20 Double-Check Confirmation Modal for 2x Houses -->
+  <div id="doubleCheckModal" class="fixed inset-0 z-[2350] hidden items-center justify-center bg-black/75 p-4">
+    <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-sm rounded-2xl border p-4 shadow-2xl space-y-3">
+      <div class="text-sm font-black text-amber-700">⚠️ تأكيد مزدوج (جريدتان 2x)</div>
+      <div id="dcAddrTitle" class="font-latin text-xs font-black"></div>
+      <div id="dcItemsList" class="space-y-2"></div>
+      <div class="flex gap-2">
+        <button type="button" onclick="confirmDoubleCheckDelivery()" class="flex-1 py-2.5 rounded-xl bg-[#137333] text-white text-xs font-black">✓ تم تسليم الكل</button>
+        <button type="button" onclick="document.getElementById('doubleCheckModal').classList.add('hidden')" class="px-4 py-2.5 rounded-xl border text-xs font-black" style="border-color: var(--border);">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- #35 Fullscreen Bike HUD Focus Mode -->
+  <div id="bikeHudOverlay" class="hidden fixed inset-0 z-[4200] bg-slate-950 text-white flex-col justify-between p-5">
+    <div class="flex items-center justify-between">
+      <span class="text-sm font-black text-emerald-400">🚴 وضع التركيز للعجلة (Bike HUD)</span>
+      <button type="button" onclick="toggleBikeHudMode()" class="px-4 py-2 rounded-full bg-white/15 text-xs font-black">✕ خروج</button>
+    </div>
+    <div class="flex flex-col items-center text-center space-y-3">
+      <div id="bikeHudArrow" class="text-6xl" style="transition: transform 0.2s linear;">⬆️</div>
+      <div id="bikeHudHnr" class="font-latin text-7xl font-black text-emerald-400 leading-none">--</div>
+      <div id="bikeHudStreet" class="font-latin text-2xl font-black">--</div>
+      <div id="bikeHudSub" class="text-sm text-slate-300 font-bold">--</div>
+      <div id="bikeHudDist" class="px-4 py-1.5 rounded-full bg-blue-600 text-white text-base font-black">--</div>
+      <div id="bikeHudNote" class="hidden p-3 rounded-2xl bg-amber-400 text-slate-950 text-sm font-black max-w-md"></div>
+    </div>
+    <button type="button" onclick="completeCurrentNavStop()" class="w-full py-5 rounded-3xl bg-emerald-500 active:scale-95 text-slate-950 text-2xl font-black shadow-2xl">
+      ✓ تم التسليم — التالي
+    </button>
+  </div>
+
+  <!-- #32 Rain-Lock Touch Guard Overlay -->
+  <div id="rainLockOverlay" class="hidden fixed inset-0 z-[4100] bg-slate-950/75 backdrop-blur-sm flex-col items-center justify-between p-6 text-white">
+    <div class="w-full flex items-center justify-between">
+      <span class="text-xs font-black bg-blue-600 px-3 py-1.5 rounded-full">🌧️ قفل المطر نشط (منع اللمس العرضي)</span>
+      <button type="button" onclick="toggleRainLock()" class="px-4 py-2 rounded-full bg-white text-slate-950 text-xs font-black">🔓 فك القفل</button>
+    </div>
+    <div class="text-center space-y-2">
+      <div class="text-xs text-slate-300 font-bold">المحطة الحالية:</div>
+      <div id="rainLockTargetText" class="font-latin text-xl font-black">--</div>
+    </div>
+    <button type="button" onclick="rainLockDeliverNext()" class="w-full max-w-sm py-5 rounded-3xl bg-emerald-500 active:scale-95 text-slate-950 text-xl font-black shadow-2xl">
+      ✓ تسليم المحطة الحالية
+    </button>
   </div>
 
   <!-- Toast Notification Banner -->
@@ -1883,6 +2028,8 @@
     // =========================================================================
     const baseMarkers = {};
     const letterMarkers = {};
+    window.baseMarkers = baseMarkers;
+    window.letterMarkers = letterMarkers;
 
     function createTeardropIcon(hnrLabel, seqBadge, fillColor, isDone, isSpecial, isTarget) {
       const stroke = isDone ? '#0b8043' : '#ffffff';
@@ -1913,7 +2060,9 @@
       }
       const isDone = !!baseDone[stop.id];
       const label = stop.count > 1 ? `${stop.hnr}(2x)` : stop.hnr;
-      return createTeardropIcon(label, `#${stop.id}`, STAGE_COLORS[stop.stage] || '#1a73e8', isDone, stop.special, isTarget);
+      const isMultiOrFaz = stop.count > 1 || /faz/i.test(stop.prod || '');
+      const color = isMultiOrFaz ? '#d97706' : (STAGE_COLORS[stop.stage] || '#1a73e8');
+      return createTeardropIcon(label, `#${stop.id}`, color, isDone, stop.special, isTarget);
     }
 
     function makeLetterPinIcon(letter, isTarget = false) {
@@ -2023,6 +2172,7 @@
       if (nowDone && stop && typeof recordHouseDelivery === 'function') {
         recordHouseDelivery(`base_${id}`, stop.street);
       }
+      if (nowDone && typeof maybeAutoReroute === 'function') maybeAutoReroute();
       rebuildMarkersAndUI();
     }
 
@@ -2084,6 +2234,7 @@
         tempLetters = [];
         localStorage.setItem(TEMP_LETTERS_KEY, '[]');
       }
+      if (typeof clearBreadcrumbTrail === 'function') clearBreadcrumbTrail();
       closeResetModal();
       rebuildMarkersAndUI();
       showToast('🌅 تم تصفير القائمة بنجاح — يوم عمل موفق!');
@@ -2258,6 +2409,10 @@
         }
       }
 
+      if (typeof updateNextAndHudExtras === 'function') {
+        updateNextAndHudExtras(target, remaining);
+      }
+
       return target.uid;
     }
 
@@ -2428,12 +2583,30 @@
         if (currentFilter === 'letters' && !item.isLetter) return false;
         if (currentFilter === 'base' && item.isLetter) return false;
         if (currentFilter === 'special' && (!item.special || item.isLetter)) return false;
+        if (/^stage[1-4]$/.test(currentFilter)) {
+          const stNum = Number(currentFilter.replace('stage', ''));
+          if (item.isLetter || item.stage !== stNum) return false;
+        }
         if (q) {
           const hay = `${item.id || ''} ${item.street} ${item.hnr} ${item.subscriber} ${item.prod} ${item.note}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
       });
+
+      // #24 Letters Grouped by Street summary when Letters tab is active
+      const lSumEl = document.getElementById('lettersStreetSummary');
+      if (lSumEl) {
+        if (currentFilter === 'letters' && filtered.length > 0) {
+          const bySt = {};
+          filtered.forEach((l) => { bySt[l.street] = (bySt[l.street] || 0) + 1; });
+          lSumEl.textContent = '✉️ الجوابات حسب الشارع: ' + Object.entries(bySt).map(([st, c]) => `${st} (${c})`).join(' • ');
+          lSumEl.classList.remove('hidden');
+          filtered.sort((a, b) => a.street.localeCompare(b.street));
+        } else {
+          lSumEl.classList.add('hidden');
+        }
+      }
 
       const listEl = document.getElementById('cardsList');
       if (filtered.length === 0) {
@@ -2464,6 +2637,11 @@
 
           const hasPhoto = window.PRO && PRO.mailboxPhotos[item.uid];
           const isSkipped = typeof isStopSkipped === 'function' && isStopSkipped(item.uid);
+          const isCombo = typeof hasCombinedStop === 'function' && hasCombinedStop(item);
+          const sideBadge = item.side === 'L' ? '<span class="px-1 py-0.5 rounded bg-slate-200 text-slate-800 text-[10px] font-black">⬅️</span>' : item.side === 'R' ? '<span class="px-1 py-0.5 rounded bg-slate-200 text-slate-800 text-[10px] font-black">➡️</span>' : '';
+          const mbBadge = item.mailboxType ? `<span class="text-xs" title="نوع الصندوق">${item.mailboxType}</span>` : '';
+          const comboBadge = isCombo ? '<span class="px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-black animate-pulse">📰+✉️ معاً</span>' : '';
+          const svUrl = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${item.lat},${item.lng}`;
           const safeAddr = `${item.street} ${item.hnr}`.replace(/'/g, '');
           const safeSub = `${item.subscriber}`.replace(/'/g, '');
 
@@ -2499,6 +2677,9 @@
                     <span class="font-semibold">👤 ${item.subscriber}</span>
                     ${distStr}
                     ${prodBadge}
+                    ${sideBadge}
+                    ${mbBadge}
+                    ${comboBadge}
                   </div>
                   ${noteHtml}
                 </div>
@@ -2507,7 +2688,7 @@
               <div class="flex flex-col gap-1 shrink-0">
                 <button
                   type="button"
-                  onclick="${item.isLetter ? `toggleTempLetter('${item.uid}')` : `toggleBaseStop(${item.id})`}"
+                  onclick="${item.isLetter ? `toggleTempLetter('${item.uid}')` : `requestStopToggleWithDoubleCheck(${item.id})`}"
                   class="px-3 py-1.5 rounded-full text-xs font-black transition active:scale-95 ${
                     item.done
                       ? 'bg-[#1e8e3e] text-white'
@@ -2534,6 +2715,9 @@
                       ? `<button type="button" onclick="deleteSingleLetter('${item.uid}')" class="px-1.5 py-0.5 rounded-lg border text-[11px]" style="border-color: var(--border);" title="حذف الجواب">🗑️</button>`
                       : `<button type="button" onclick="openSubscriberModal(${item.id})" class="px-1.5 py-0.5 rounded-lg border text-[11px]" style="border-color: var(--border);" title="تعديل / إجازة">✏️</button>`
                   }
+                  <a href="${svUrl}" target="_blank" class="px-1.5 py-0.5 rounded-lg bg-amber-100 text-amber-900 text-[11px] no-underline" title="عرض الشارع Google Street View">
+                    👁️
+                  </a>
                   <a href="${gUrl}" target="_blank" class="px-1.5 py-0.5 rounded-lg bg-[#1a73e8] text-white text-[11px] no-underline" title="فتح في خرائط جوجل">
                     🧭
                   </a>
@@ -2553,6 +2737,7 @@
         }
       });
       rebuildLetterMarkers(targetUid);
+      if (typeof applyHideDonePins === 'function') applyHideDonePins();
       renderList();
     }
 
@@ -2590,6 +2775,8 @@
       }
       checkSpecialStopProximity(lat, lng);
       if (typeof checkPickupBundleProximity === 'function') checkPickupBundleProximity(lat, lng);
+      if (typeof checkExcludedProximityAlarm === 'function') checkExcludedProximityAlarm(lat, lng);
+      if (typeof recordBreadcrumbPoint === 'function') recordBreadcrumbPoint(lat, lng);
       rebuildMarkersAndUI();
       if (typeof onProLocationUpdate === 'function') onProLocationUpdate(lat, lng, heading);
     }
@@ -2666,6 +2853,9 @@
     }
 
     map.on('click', (e) => {
+      if (typeof handleMapClickForFieldPack === 'function' && handleMapClickForFieldPack(e.latlng)) {
+        return;
+      }
       if (simMode) {
         setUserLocation(e.latlng.lat, e.latlng.lng, 8);
       }
@@ -2716,6 +2906,7 @@
           video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
           audio: false,
         });
+        window.activeStream = activeStream;
         video.srcObject = activeStream;
         box.classList.remove('hidden');
       } catch (err) {
@@ -2772,11 +2963,20 @@
           const gray = new Uint8Array(totalPx);
           const hist = new Uint32Array(256);
 
-          // Step 1: Grayscale + histogram
+          // Step 1: Grayscale + adaptive dark-photo gamma boost (#22) + histogram
+          let sumG = 0;
           for (let i = 0, p = 0; i < d.length; i += 4, p++) {
             const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
             gray[p] = g;
-            hist[g]++;
+            sumG += g;
+          }
+          const avgG = sumG / Math.max(1, totalPx);
+          const gamma = avgG < 95 ? 0.68 : 1.0;
+          for (let p = 0; p < totalPx; p++) {
+            if (gamma < 1.0) {
+              gray[p] = Math.min(255, Math.round(Math.pow(gray[p] / 255, gamma) * 255));
+            }
+            hist[gray[p]]++;
           }
 
           // Step 2: Auto-contrast bounds (2nd to 98th percentile)
@@ -3044,16 +3244,25 @@
       btn.disabled = true;
       btn.textContent = '⏳ جاري تحديد موقع البيت على الخريطة...';
 
-      const coords = await geocodeDuerenAddress(street, hnr);
+      const urgent = !!document.getElementById('letterUrgentCheck')?.checked;
+      let coords = typeof matchExistingSubscriberOffline === 'function'
+        ? matchExistingSubscriberOffline(street, hnr, name)
+        : null;
+      if (!coords) {
+        coords = await geocodeDuerenAddress(street, hnr);
+      }
       btn.disabled = false;
       btn.textContent = '✓ إضافة الجواب للخريطة الآن';
 
       if (!coords) {
+        if (typeof startTapToPlaceLetter === 'function') {
+          startTapToPlaceLetter({ name, street, hnr, urgent });
+          return;
+        }
         showToast('⚠️ لم يتم العثور على هذا العنوان في Düren — تأكد من اسم الشارع.');
         return;
       }
 
-      const urgent = !!document.getElementById('letterUrgentCheck')?.checked;
       const newLetter = {
         id: 'ltr_' + Date.now(),
         subscriber: name,
