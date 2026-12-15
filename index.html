@@ -31,11 +31,11 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <script src="./encrypted-data.js?v=20"></script>
-  <script src="./pro-features.js?v=20"></script>
-  <script src="./pro-suite-v2.js?v=20"></script>
-  <script src="./pro-suite-v3.js?v=20"></script>
-  <script src="./pro-field-pack.js?v=20"></script>
+  <script src="./encrypted-data.js?v=21"></script>
+  <script src="./pro-features.js?v=21"></script>
+  <script src="./pro-suite-v2.js?v=21"></script>
+  <script src="./pro-suite-v3.js?v=21"></script>
+  <script src="./pro-field-pack.js?v=21"></script>
 
   <style>
     :root {
@@ -1800,7 +1800,8 @@
         if (p.mapCenter && typeof p.mapZoom === 'number') {
           map.setView([p.mapCenter.lat, p.mapCenter.lng], p.mapZoom, { animate: false });
         }
-        if (p.gpsEnabled && gpsWatchId === null) {
+        if ((p.gpsEnabled !== false || !localStorage.getItem('dueren_v21_auto_gps')) && gpsWatchId === null) {
+          localStorage.setItem('dueren_v21_auto_gps', '1');
           toggleGPS();
         }
       } catch (e) {}
