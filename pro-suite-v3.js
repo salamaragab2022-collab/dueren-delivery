@@ -220,6 +220,13 @@
     ['🕒 سجل البيت', '🕒 Haus-Verlauf'],
     ['↩️ تراجع', '↩️ Rückgängig'],
     ['✓ تم التسليم', '✓ Zugestellt'],
+    ['الخريطة', 'Karte'],
+    ['القائمة', 'Liste'],
+    ['الماسح', 'Scanner'],
+    ['الأدوات', 'Tools'],
+    ['📷 اختر نوع المسح بالكاميرا', '📷 Scan-Modus wählen'],
+    ['ورقة التغييرات اليومية (Zustellbuch)', 'Tages-Zustellbuch scannen'],
+    ['تصوير جواب مؤقت (Brief / Einschreiben)', 'Zusatzbrief / Einschreiben scannen'],
   ];
 
   const origTextMap = new WeakMap();
