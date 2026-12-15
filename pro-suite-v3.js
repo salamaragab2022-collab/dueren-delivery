@@ -718,6 +718,7 @@
       const parsed = parseChangeSheetText(allText);
       PRO3.sheetRows = [...PRO3.sheetRows, ...parsed];
       renderSheetRowsUI();
+      computeMissingFromSheet(PRO3.sheetRows);
 
       if (parsed.length > 0) {
         status.className = 'text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-[#137333] border border-emerald-200';
@@ -730,6 +731,89 @@
       status.className = 'text-xs font-bold p-2.5 rounded-xl bg-red-50 text-red-800 border border-red-200';
       status.textContent = '⚠️ تعذر تشغيل القارئ الآلي للورقة — يمكنك إضافة السطور يدوياً بالأسفل.';
     }
+  };
+
+  // Silent Cancellation / Missing from Today's Zustellbuch Detector (Gap #3)
+  window.computeMissingFromSheet = function (scannedRows) {
+    const box = document.getElementById('sheetMissingBox');
+    const list = document.getElementById('sheetMissingList');
+    if (!box || !list) return;
+
+    const activeScanned = scannedRows.filter((r) => r.action === 'add');
+    // Only run missing-diff when scanning a full sheet (>= 6 stops) so partial 1-line notes don't false-alarm
+    if (activeScanned.length < 6) {
+      box.classList.add('hidden');
+      return;
+    }
+
+    const activeBase = (window.BASE_STOPS || []).filter(
+      (s) => !(typeof isStopPausedToday === 'function' && isStopPausedToday(s))
+    );
+
+    const missing = activeBase.filter((b) => {
+      const bSt = b.street.toLowerCase();
+      const bHn = b.hnr.toLowerCase();
+      return !scannedRows.some(
+        (r) => (r.street || '').toLowerCase() === bSt && (r.hnr || '').toLowerCase() === bHn
+      );
+    });
+
+    if (missing.length === 0) {
+      box.classList.add('hidden');
+      return;
+    }
+
+    box.classList.remove('hidden');
+    list.innerHTML = missing.map((s) => `
+      <div id="missRow_${s.id}" class="p-2 rounded-xl bg-white border border-amber-200 flex items-center justify-between gap-2 text-xs text-slate-900">
+        <div class="min-w-0">
+          <div class="font-latin font-black truncate" dir="ltr" style="text-align:right;">#${s.id} • ${s.street} ${s.hnr}</div>
+          <div class="text-[11px] text-slate-600 truncate">👤 ${s.subscriber}</div>
+        </div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" onclick="quickPauseMissingStop(${s.id})" class="px-2 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-black">🏖️ إجازة اليوم</button>
+          <button type="button" onclick="quickExcludeMissingStop(${s.id})" class="px-2 py-1 rounded-lg bg-red-600 text-white text-[10px] font-black">❌ مستبعد</button>
+        </div>
+      </div>
+    `).join('');
+  };
+
+  window.quickPauseMissingStop = function (stopId) {
+    const s = (window.BASE_STOPS || []).find((x) => x.id === stopId);
+    if (!s) return;
+    const today = new Date().toISOString().slice(0, 10);
+    s.pauseFrom = today;
+    s.pauseUntil = today;
+    localStorage.setItem('dueren_pro_custom_stops_v1', JSON.stringify(window.BASE_STOPS));
+    document.getElementById(`missRow_${stopId}`)?.remove();
+    if (typeof window.rebuildAllBaseMarkers === 'function') window.rebuildAllBaseMarkers();
+    if (typeof window.renderPickupBundleCounter === 'function') renderPickupBundleCounter();
+    if (typeof window.rebuildMarkersAndUI === 'function') rebuildMarkersAndUI();
+    showToast(`🏖️ تم تعيين ${s.street} ${s.hnr} كإجازة لليوم فقط`);
+  };
+
+  window.quickExcludeMissingStop = function (stopId) {
+    const idx = (window.BASE_STOPS || []).findIndex((x) => x.id === stopId);
+    if (idx === -1) return;
+    const s = window.BASE_STOPS[idx];
+    window.BASE_STOPS.splice(idx, 1);
+    PRO3.excludedList.push({
+      street: s.street,
+      hnr: s.hnr,
+      address: `${s.street} ${s.hnr}, 52353 Düren`,
+      subscriber: s.subscriber,
+      note: 'اختفى من ورقة اليوم (إلغاء صامت)',
+      lat: s.lat,
+      lng: s.lng,
+    });
+    localStorage.setItem('dueren_pro_custom_stops_v1', JSON.stringify(window.BASE_STOPS));
+    try { localStorage.setItem(K3.EXCLUDED_LIST, JSON.stringify(PRO3.excludedList)); } catch (e) {}
+    document.getElementById(`missRow_${stopId}`)?.remove();
+    if (typeof window.rebuildAllBaseMarkers === 'function') window.rebuildAllBaseMarkers();
+    if (typeof window.rebuildExcludedMarkersAndBanner === 'function') rebuildExcludedMarkersAndBanner();
+    if (typeof window.renderPickupBundleCounter === 'function') renderPickupBundleCounter();
+    if (typeof window.rebuildMarkersAndUI === 'function') rebuildMarkersAndUI();
+    showToast(`🚫 تم نقل ${s.street} ${s.hnr} للمستبعدين`);
   };
 
   window.addManualSheetRow = function () {
