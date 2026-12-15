@@ -877,17 +877,24 @@
           }
         } catch (e) {}
 
-        // Reset all delivery pins back to their original state on the map
+        // Complete end-of-day reset: restore pins, clear temp letters, skipped queue, breadcrumb, and reset bag counter!
         try {
           window.baseDone = {};
           localStorage.setItem(window.BASE_DONE_KEY, '{}');
+          window.tempLetters = [];
+          localStorage.setItem(window.TEMP_LETTERS_KEY, '[]');
+          if (window.PRO2) {
+            PRO2.skippedUids = [];
+            localStorage.setItem('dueren_v2_skipped_v1', '[]');
+          }
+          if (typeof window.clearTodaysWorkSheetLoaded === 'function') window.clearTodaysWorkSheetLoaded();
           if (typeof window.clearBreadcrumbTrail === 'function') window.clearBreadcrumbTrail();
           if (typeof window.rebuildAllBaseMarkers === 'function') window.rebuildAllBaseMarkers();
           if (typeof window.rebuildMarkersAndUI === 'function') window.rebuildMarkersAndUI();
           if (typeof window.fitFullRoute === 'function') window.fitFullRoute();
         } catch (e) {}
 
-        showToast('🏁 تم إنهاء الوردية وحفظ ساعاتها — ورجعت كل دبابيس الخريطة لوضعها الأصلي!');
+        showToast('🏁 تم إنهاء وتصفير اليوم بالكامل (مع حفظ ساعاتك) — كل شيء رجع زي الأول!');
       }
     } finally {
       try { updateShiftBar(); } catch (e) {}
