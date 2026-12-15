@@ -1,14 +1,14 @@
 /* ============================================================================
- * DÜREN DELIVERY PRO — DARK EMERALD GLASSMORPHISM THEME (PURE CSS, ZERO-RISK)
- * Styled after the Düren Delivery Pro UI/UX Showcase
+ * DÜREN DELIVERY PRO — NEXT-GEN APPLE MAPS + UBER DRIVER PRO THEME (v11)
+ * Pure CSS upgrade: ZERO features deleted, 100% unobstructed map + sleek glass UI
  * ============================================================================ */
 
 :root {
-  --bg: #0b1220;
-  --surface: #0f172a;
-  --surface-2: #182235;
-  --border: rgba(148, 163, 184, 0.22);
-  --text: #f1f5f9;
+  --bg: #080d17;
+  --surface: #0e1525;
+  --surface-2: #162033;
+  --border: rgba(148, 163, 184, 0.18);
+  --text: #f8fafc;
   --muted: #94a3b8;
   --emerald: #10b981;
   --emerald-dark: #059669;
@@ -16,50 +16,42 @@
 }
 
 body {
-  background: radial-gradient(circle at 85% 10%, rgba(16, 185, 129, 0.16), transparent 45%), #0b1220 !important;
-  color: #f1f5f9 !important;
-}
-
-/* 1. Lock Screen — Dark Emerald Glassmorphism */
-#lockScreen {
-  background: radial-gradient(circle at 80% 15%, rgba(16, 185, 129, 0.28), transparent 45%),
-              radial-gradient(circle at 15% 85%, rgba(59, 130, 246, 0.18), transparent 45%),
-              #090f1a !important;
-}
-
-#lockScreen form {
-  background: rgba(15, 23, 42, 0.84) !important;
-  backdrop-filter: blur(22px) !important;
-  -webkit-backdrop-filter: blur(22px) !important;
-  border: 1px solid rgba(16, 185, 129, 0.28) !important;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 40px rgba(16, 185, 129, 0.12) !important;
+  background: radial-gradient(circle at 85% 5%, rgba(16, 185, 129, 0.16), transparent 42%),
+              radial-gradient(circle at 10% 90%, rgba(59, 130, 246, 0.12), transparent 40%),
+              #080d17 !important;
   color: #f8fafc !important;
 }
 
-#lockScreen h1 {
-  color: #ffffff !important;
+/* 1. Lock Screen — Flagship Dark Glassmorphism */
+#lockScreen {
+  background: radial-gradient(circle at 80% 15%, rgba(16, 185, 129, 0.28), transparent 45%),
+              radial-gradient(circle at 15% 85%, rgba(59, 130, 246, 0.18), transparent 45%),
+              #060a12 !important;
 }
 
-#lockScreen p,
-#lockScreen label {
-  color: #94a3b8 !important;
+#lockScreen form {
+  background: rgba(14, 21, 37, 0.86) !important;
+  backdrop-filter: blur(24px) !important;
+  -webkit-backdrop-filter: blur(24px) !important;
+  border: 1px solid rgba(16, 185, 129, 0.28) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7), 0 0 42px rgba(16, 185, 129, 0.14) !important;
+  color: #f8fafc !important;
 }
+
+#lockScreen h1 { color: #ffffff !important; }
+#lockScreen p, #lockScreen label { color: #94a3b8 !important; }
 
 #lockScreen .w-16.h-16 {
   background: linear-gradient(135deg, #10b981, #059669) !important;
-  box-shadow: 0 0 28px rgba(16, 185, 129, 0.55) !important;
+  box-shadow: 0 0 30px rgba(16, 185, 129, 0.55) !important;
 }
 
 #lockPassInput {
-  background: rgba(30, 41, 59, 0.9) !important;
-  border-color: rgba(148, 163, 184, 0.3) !important;
+  background: rgba(22, 32, 51, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
   color: #ffffff !important;
 }
-
-#lockPassInput::placeholder {
-  color: #64748b !important;
-}
-
+#lockPassInput::placeholder { color: #64748b !important; }
 #lockPassInput:focus {
   border-color: #10b981 !important;
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25) !important;
@@ -67,18 +59,22 @@ body {
 
 #lockSubmitBtn {
   background: linear-gradient(135deg, #10b981, #059669) !important;
-  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.38) !important;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4) !important;
 }
 
-/* 2. Top Navigation Header — Vibrant Emerald Card */
+/* 2. Floating Top Emerald Navigation Card */
 #navHeader {
+  margin: 8px 10px 6px 10px;
+  border-radius: 22px !important;
   background: linear-gradient(135deg, #059669 0%, #10b981 100%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 8px 28px rgba(5, 150, 105, 0.35) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 10px 30px rgba(5, 150, 105, 0.38) !important;
+  padding: 10px 12px !important;
 }
 
 #navBox {
   background: rgba(255, 255, 255, 0.96) !important;
+  border-radius: 16px !important;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2) !important;
 }
 
@@ -87,93 +83,167 @@ body {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22) !important;
 }
 
-/* 3. Floating Map Action Pills — Sleek Frosted Glass */
-#mapWrap > div.absolute.top-2\.5 button {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32) !important;
+/* 3. Unobstructed Map View — Collapsible Top Toolbar + Minimal Edge Glass Controls */
+#topMapToolbar {
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
-#mapWrap > div.absolute.top-2\.5 button.bg-white {
-  background: rgba(15, 23, 42, 0.82) !important;
+#topMapToolbar.toolbar-collapsed {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-10px);
+}
+
+#topMapToolbar button {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35) !important;
+}
+
+#topMapToolbar button.bg-white {
+  background: rgba(14, 21, 37, 0.85) !important;
   color: #e2e8f0 !important;
   border-color: rgba(148, 163, 184, 0.28) !important;
 }
 
+/* Minimal Frosted-Glass Edge Controls */
+.pro-glass-fab {
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  background: rgba(14, 21, 37, 0.84) !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(148, 163, 184, 0.28) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  transition: transform 0.15s ease, border-color 0.2s ease;
+}
+.pro-glass-fab:active { transform: scale(0.92); }
+.pro-glass-fab.is-active {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.45) !important;
+}
+
+#mapWrap .bottom-4.left-3 {
+  bottom: 76px !important;
+}
+
 #mapWrap .bottom-4.left-3 button.bg-white {
-  background: rgba(15, 23, 42, 0.86) !important;
+  background: rgba(14, 21, 37, 0.86) !important;
   color: #e2e8f0 !important;
   border-color: rgba(148, 163, 184, 0.3) !important;
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
 }
 
-/* 4. Bottom Sheet & Side Drawer — Deep Slate Modern Surface */
-#drawerPane {
-  background: linear-gradient(180deg, #111a2e 0%, #0b1220 100%) !important;
-  border-color: rgba(148, 163, 184, 0.18) !important;
-  box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.45);
-}
-
+/* Hide legacy bottom-right scan pill on mobile since Scan is in Bottom Tab Bar */
 @media (max-width: 767px) {
-  #drawerPane {
-    border-top-left-radius: 22px;
-    border-top-right-radius: 22px;
+  #legacyScanFab { display: none !important; }
+}
+
+/* 4. Mobile Full-Height Tab Switching (Map Tab vs List Tab) */
+@media (max-width: 767px) {
+  body.mobile-tab-map #mapWrap {
+    height: 100% !important;
+    flex: 1 1 auto !important;
+  }
+  body.mobile-tab-map #drawerPane {
+    display: none !important;
+  }
+  body.mobile-tab-list #mapWrap {
+    display: none !important;
+  }
+  body.mobile-tab-list #drawerPane {
+    height: 100% !important;
+    flex: 1 1 auto !important;
+    border-radius: 0 !important;
+    padding-bottom: 72px !important;
   }
 }
 
+/* 5. Floating 4-Tab Bottom Navigation Bar (Mobile Flagship Dock) */
+#proBottomNav {
+  background: rgba(14, 21, 37, 0.92);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+}
+
+.pro-bnav-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 16px;
+  color: #94a3b8;
+  font-size: 10px;
+  font-weight: 800;
+  transition: all 0.18s ease;
+  flex: 1;
+}
+
+.pro-bnav-btn.is-active {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.35);
+}
+
+/* 6. Drawer, Shift Dashboard & Elevated Delivery Cards */
+#drawerPane {
+  background: linear-gradient(180deg, #0e1525 0%, #080d17 100%) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
 #shiftLiveBar {
-  background: rgba(24, 34, 53, 0.85) !important;
+  background: rgba(22, 32, 51, 0.9) !important;
   border-color: rgba(148, 163, 184, 0.16) !important;
   color: #e2e8f0 !important;
 }
+#shiftEtaVal { color: #34d399 !important; }
 
-#shiftEtaVal {
-  color: #34d399 !important;
-}
-
-/* Progress Bar — Emerald to Electric Blue Glow */
 #progFill {
   background: linear-gradient(90deg, #10b981, #3b82f6) !important;
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.55);
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
 }
 
-/* Stop Cards — Elevated Dark Glass Cards */
 #cardsList > div {
-  background: rgba(24, 34, 53, 0.88) !important;
-  border-color: rgba(148, 163, 184, 0.18) !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25) !important;
+  background: rgba(22, 32, 51, 0.9) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
 }
-
 #cardsList > div:hover {
   border-color: rgba(16, 185, 129, 0.45) !important;
 }
 
 #cardsList button.bg-slate-100 {
   background: rgba(30, 41, 59, 0.95) !important;
-  color: #f1f5f9 !important;
-  border-color: rgba(148, 163, 184, 0.3) !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
 }
-
 #cardsList button.bg-slate-100:hover {
   background: #10b981 !important;
   color: #052e16 !important;
 }
 
-/* Search Input & Filter Chips */
 #searchInput {
-  background: rgba(15, 23, 42, 0.9) !important;
-  border-color: rgba(148, 163, 184, 0.26) !important;
+  background: rgba(14, 21, 37, 0.95) !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
   color: #f8fafc !important;
 }
-
 #searchInput:focus {
   border-color: #10b981 !important;
   box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
 }
 
-/* Excluded Banner in Dark Mode */
 #drawerPane > div.bg-red-50 {
-  background: rgba(127, 29, 29, 0.38) !important;
+  background: rgba(127, 29, 29, 0.35) !important;
   border-color: rgba(239, 68, 68, 0.35) !important;
   color: #fecaca !important;
 }
@@ -181,19 +251,19 @@ body {
 /* Modals — Consistent Dark Glassmorphism */
 #scannerModal > div,
 #sheetScannerModal > div,
+#scanHubModal > div,
 #proToolsModal > div,
 #subscriberModal > div,
 #issueModal > div,
 #resetModal > div,
 #houseHistModal > div,
 #photoViewerModal > div {
-  background: #0f172a !important;
+  background: #0e1525 !important;
   border-color: rgba(148, 163, 184, 0.22) !important;
-  color: #f1f5f9 !important;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
 }
 
-/* Ensure all inputs/selects/textareas inside modals stay high-contrast */
 input[type="text"],
 input[type="number"],
 input[type="date"],
@@ -201,18 +271,16 @@ input[type="time"],
 input[type="month"],
 select,
 textarea {
-  color: #f1f5f9 !important;
+  color: #f8fafc !important;
 }
 
-/* Leaflet Popups in Dark Glass */
 .leaflet-popup-content-wrapper,
 .leaflet-popup-tip {
-  background: #0f172a !important;
-  color: #f1f5f9 !important;
+  background: #0e1525 !important;
+  color: #f8fafc !important;
   border: 1px solid rgba(148, 163, 184, 0.24);
 }
 
-/* Smooth glowing blue route & target pin */
 .gmaps-blue-dot {
-  box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.8), 0 0 14px rgba(59, 130, 246, 0.7) !important;
+  box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.85), 0 0 16px rgba(59, 130, 246, 0.75) !important;
 }
