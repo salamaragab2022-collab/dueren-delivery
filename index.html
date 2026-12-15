@@ -31,11 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-theme.css?v=10" />
-  <script src="./encrypted-data.js?v=10"></script>
-  <script src="./pro-features.js?v=10"></script>
-  <script src="./pro-suite-v2.js?v=10"></script>
-  <script src="./pro-suite-v3.js?v=10"></script>
+  <link rel="stylesheet" href="./pro-theme.css?v=11" />
+  <script src="./encrypted-data.js?v=11"></script>
+  <script src="./pro-features.js?v=11"></script>
+  <script src="./pro-suite-v2.js?v=11"></script>
+  <script src="./pro-suite-v3.js?v=11"></script>
+  <script src="./pro-nav-v4.js?v=11"></script>
 
   <style>
     :root {
@@ -435,8 +436,8 @@
         </div>
       </div>
 
-      <!-- Top Floating Google Maps Action Pills -->
-      <div class="absolute top-2.5 left-2.5 right-2.5 z-[900] flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+      <!-- Top Floating Google Maps Action Pills (Collapsible on Mobile for 85% Unobstructed Map) -->
+      <div id="topMapToolbar" class="absolute top-2.5 left-2.5 right-2.5 z-[900] flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
         <button
           type="button"
           onclick="openScannerModal()"
@@ -635,10 +636,19 @@
         </button>
       </div>
 
-      <!-- Floating Camera Scanner Pill on Map Bottom-Right -->
+      <!-- Minimal Right-Edge Frosted Glass Controls (Uber Driver / Apple Maps Style) -->
+      <div class="absolute top-14 right-3 z-[900] flex flex-col gap-2">
+        <button type="button" id="edgeMoreBtn" onclick="toggleMapQuickToolbar()" class="pro-glass-fab md:hidden" title="إظهار / إخفاء شريط الأدوات السريع">⚡</button>
+        <button type="button" onclick="toggleFlashlight()" class="pro-glass-fab" title="كشاف الموبايل">🔦</button>
+        <button type="button" onclick="toggleVoiceGuidance()" class="pro-glass-fab" title="التوجيه الصوتي">🔊</button>
+        <button type="button" onclick="optimizeRouteNow()" class="pro-glass-fab" title="ترتيب أقصر مسار">🔀</button>
+      </div>
+
+      <!-- Floating Camera Scanner Pill on Map Bottom-Right (Desktop) -->
       <button
         type="button"
-        onclick="openScannerModal()"
+        id="legacyScanFab"
+        onclick="openScanHubModal()"
         class="absolute bottom-4 right-3 z-[900] bg-[#d93025] hover:bg-red-700 active:scale-95 text-white border-2 border-white rounded-full px-4 py-2.5 text-xs sm:text-sm font-black shadow-xl flex items-center gap-1.5 transition"
       >
         <span>📷</span>
@@ -1338,6 +1348,50 @@
     <span id="undoBarText">✓ تم التسليم</span>
     <button type="button" onclick="triggerUndoDelivery()" class="px-3 py-1 rounded-full bg-amber-400 text-slate-950 font-black active:scale-95">↩️ تراجع</button>
   </div>
+
+  <!-- Scan Hub Quick Sheet (Brief Scanner vs Zustellbuch Sheet Scanner) -->
+  <div id="scanHubModal" class="fixed inset-0 z-[2210] hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-3" onclick="if(event.target===this) closeScanHubModal()">
+    <div class="w-full max-w-sm rounded-3xl border p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-black">📷 اختر نوع المسح بالكاميرا</span>
+        <button type="button" onclick="closeScanHubModal()" class="w-7 h-7 rounded-full bg-white/10 text-xs font-black">✕</button>
+      </div>
+      <button type="button" onclick="closeScanHubModal(); openSheetScannerModal();" class="w-full p-3.5 rounded-2xl bg-purple-700 hover:bg-purple-800 text-white text-right flex items-center gap-3 shadow-lg active:scale-95 transition">
+        <span class="text-2xl">📄</span>
+        <div>
+          <div class="text-sm font-black">ورقة التغييرات اليومية (Zustellbuch)</div>
+          <div class="text-[11px] opacity-85">تصوير ورقتي الجرائد واستخراج كل الجداد والإجازات تلقائياً</div>
+        </div>
+      </button>
+      <button type="button" onclick="closeScanHubModal(); openScannerModal();" class="w-full p-3.5 rounded-2xl bg-[#d93025] hover:bg-red-700 text-white text-right flex items-center gap-3 shadow-lg active:scale-95 transition">
+        <span class="text-2xl">✉️</span>
+        <div>
+          <div class="text-sm font-black">تصوير جواب مؤقت (Brief / Einschreiben)</div>
+          <div class="text-[11px] opacity-85">مسح فردي، مسح متتالي (دفعة)، أو إضافة بالصوت 🎤</div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating 4-Tab Bottom Navigation Bar (Mobile Flagship Dock) -->
+  <nav id="proBottomNav" class="md:hidden fixed bottom-2.5 inset-x-3 z-[1200] rounded-3xl p-1.5 flex items-center justify-around gap-1">
+    <button type="button" id="bnavMap" onclick="setMobileTab('map')" class="pro-bnav-btn is-active">
+      <span class="text-lg leading-none">🗺️</span>
+      <span>الخريطة</span>
+    </button>
+    <button type="button" id="bnavList" onclick="setMobileTab('list')" class="pro-bnav-btn">
+      <span class="text-lg leading-none">📋</span>
+      <span>القائمة</span>
+    </button>
+    <button type="button" id="bnavScan" onclick="openScanHubModal()" class="pro-bnav-btn">
+      <span class="text-lg leading-none">📷</span>
+      <span>الماسح</span>
+    </button>
+    <button type="button" id="bnavTools" onclick="openProToolsModal('tools')" class="pro-bnav-btn">
+      <span class="text-lg leading-none">⚙️</span>
+      <span>الأدوات</span>
+    </button>
+  </nav>
 
   <!-- Toast Notification Banner -->
   <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[2200] hidden bg-[#202124] text-white px-4 py-2 rounded-full shadow-2xl text-xs font-extrabold text-center max-w-[92vw]"></div>
@@ -2207,11 +2261,14 @@
     }
 
     function focusItem(uid, lat, lng, isLetter, baseId) {
-      map.flyTo([lat, lng], 18, { duration: 0.6 });
+      if (typeof setMobileTab === 'function' && window.innerWidth < 768) setMobileTab('map');
       setTimeout(() => {
-        if (isLetter && letterMarkers[uid]) letterMarkers[uid].openPopup();
-        else if (baseMarkers[baseId]) baseMarkers[baseId].openPopup();
-      }, 350);
+        map.flyTo([lat, lng], 18, { duration: 0.6 });
+        setTimeout(() => {
+          if (isLetter && letterMarkers[uid]) letterMarkers[uid].openPopup();
+          else if (baseMarkers[baseId]) baseMarkers[baseId].openPopup();
+        }, 350);
+      }, 140);
     }
 
     function renderList() {
