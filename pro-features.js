@@ -745,6 +745,7 @@
     }
     checkArrivalOverlay(lat, lng);
     updateShiftBar();
+    if (typeof window.updateWideShiftDeliverBar === 'function') window.updateWideShiftDeliverBar();
   };
 
   window.onProDeliveryEvent = function (isDone) {
@@ -759,6 +760,7 @@
       saveShift();
     }
     updateShiftBar();
+    if (typeof window.updateWideShiftDeliverBar === 'function') window.updateWideShiftDeliverBar();
   };
 
   window.toggleShiftTimer = function () {
@@ -781,6 +783,7 @@
       showToast('🏁 تم إنهاء الوردية وحفظها في كشف الساعات الشهري!');
     }
     updateShiftBar();
+    if (typeof window.updateWideShiftDeliverBar === 'function') window.updateWideShiftDeliverBar();
   };
 
   function formatDuration(ms) {
@@ -1636,13 +1639,9 @@
   }
 
   function applyProSettingsUI() {
-    // Glove & Night Mode
+    // Keep Dark Mode always active as requested by user
     document.body.classList.toggle('glove-mode', PRO.settings.gloveMode);
-    if (PRO.settings.gloveMode) {
-      document.body.classList.add('dark-ui');
-    } else if (window.currentLayerIdx !== 2) {
-      document.body.classList.remove('dark-ui');
-    }
+    document.body.classList.add('dark-ui');
 
     const setPill = (id, active, activeCls, idleCls) => {
       const el = document.getElementById(id);
