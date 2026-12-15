@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-theme.css?v=11" />
-  <script src="./encrypted-data.js?v=11"></script>
-  <script src="./pro-features.js?v=11"></script>
-  <script src="./pro-suite-v2.js?v=11"></script>
-  <script src="./pro-suite-v3.js?v=11"></script>
-  <script src="./pro-nav-v4.js?v=11"></script>
+  <link rel="stylesheet" href="./pro-theme.css?v=12" />
+  <script src="./encrypted-data.js?v=12"></script>
+  <script src="./pro-features.js?v=12"></script>
+  <script src="./pro-suite-v2.js?v=12"></script>
+  <script src="./pro-suite-v3.js?v=12"></script>
+  <script src="./pro-nav-v4.js?v=12"></script>
 
   <style>
     :root {
@@ -696,7 +696,7 @@
       style="background-color: var(--surface); border-color: var(--border);"
       class="w-full h-[48%] md:h-full md:w-[420px] lg:w-[450px] border-t md:border-t-0 md:border-l flex flex-col overflow-hidden z-20 order-2 md:order-1 transition-all duration-300"
     >
-      <!-- Excluded Address Alert Banner (Populated after unlock) -->
+      <!-- Excluded Address Alert Banner (Populated dynamically from Zustellbuch & unlock) -->
       <div class="bg-red-50 border-b border-red-200 px-3 py-1.5 text-[11px] font-bold text-red-800 flex items-center justify-between gap-2 shrink-0">
         <div id="excludedBannerText" class="truncate">
           <span>🚫 مستبعد (لا توزع): </span>
@@ -704,11 +704,16 @@
         </div>
         <button
           type="button"
-          onclick="focusExcludedAddress()"
+          onclick="if(typeof focusExcludedAddressDynamic==='function') focusExcludedAddressDynamic(); else focusExcludedAddress();"
           class="shrink-0 bg-red-600 text-white px-2 py-0.5 rounded-lg text-[10px] font-extrabold"
         >
           موقعه
         </button>
+      </div>
+
+      <!-- Pickup Bundle Counter Bar (Exact Newspapers Needed Today at Abladestelle) -->
+      <div id="pickupBundleBar" class="px-3 py-1.5 border-b text-[11px] font-bold text-amber-300 bg-amber-950/35 shrink-0 truncate" style="border-color: var(--border);">
+        <span>📦 المطلوب عند الاستلام: جاري الحساب...</span>
       </div>
 
       <!-- Deadline Guard Warning Banner (06:00) -->
@@ -1784,6 +1789,7 @@
       })
         .addTo(map)
         .bindPopup(`<div class="p-1"><div class="font-black text-red-600 text-sm">🚫 ${EXCLUDED.name}</div><div class="font-latin text-xs font-black mt-1" dir="ltr">${EXCLUDED.address}</div><div class="font-latin text-xs mt-0.5" dir="ltr">👤 ${EXCLUDED.subscriber}</div><div class="mt-1.5 text-xs bg-red-50 text-red-800 p-1.5 rounded-lg border border-red-200 font-bold">⛔ ${EXCLUDED.note}</div></div>`);
+      window.legacyExcludedMarker = excludedMarker;
 
       // Street-Snapped Google Blue Route (#4285F4) via OSRM Walking API + Local Cache
       let initialRouteCoords = [
@@ -2279,6 +2285,8 @@
       const totalDone = doneBaseCount + doneLettersCount;
       const pct = totalItems > 0 ? Math.round((totalDone / totalItems) * 100) : 0;
 
+      if (typeof renderPickupBundleCounter === 'function') renderPickupBundleCounter();
+      if (typeof rebuildExcludedMarkersAndBanner === 'function') rebuildExcludedMarkersAndBanner();
       const isDeList = window.PRO3 && PRO3.lang === 'de';
       document.getElementById('progressSummary').textContent = isDeList
         ? `${doneBaseCount} / ${activeBase.length} Stamm-Zeitungen (${pct}%)`
@@ -2286,10 +2294,6 @@
       document.getElementById('lettersSummary').textContent = isDeList
         ? `${doneLettersCount} / ${tempLetters.length} Zusatzbriefe`
         : `${doneLettersCount} / ${tempLetters.length} جوابات مؤقتة`;
-      const exBanner2 = document.getElementById('excludedBannerText');
-      if (exBanner2 && window.EXCLUDED) {
-        exBanner2.innerHTML = `<span>${isDeList ? '🚫 Ausgeschlossen (keine Zustellung): ' : '🚫 مستبعد (لا توزع): '}</span><span class="font-latin font-black" dir="ltr">${EXCLUDED.address}</span> <span>(${EXCLUDED.subscriber})</span>`;
-      }
       document.getElementById('progFill').style.width = `${pct}%`;
       document.getElementById('letterTabCount').textContent = tempLetters.length;
 
@@ -2481,6 +2485,7 @@
         userAccCircle.setLatLng([lat, lng]).setRadius(Math.min(acc, 60));
       }
       checkSpecialStopProximity(lat, lng);
+      if (typeof checkPickupBundleProximity === 'function') checkPickupBundleProximity(lat, lng);
       rebuildMarkersAndUI();
       if (typeof onProLocationUpdate === 'function') onProLocationUpdate(lat, lng, heading);
     }
