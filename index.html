@@ -31,11 +31,11 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <script src="./encrypted-data.js?v=27"></script>
-  <script src="./pro-features.js?v=27"></script>
-  <script src="./pro-suite-v2.js?v=27"></script>
-  <script src="./pro-suite-v3.js?v=27"></script>
-  <script src="./pro-field-pack.js?v=27"></script>
+  <script src="./encrypted-data.js?v=28"></script>
+  <script src="./pro-features.js?v=28"></script>
+  <script src="./pro-suite-v2.js?v=28"></script>
+  <script src="./pro-suite-v3.js?v=28"></script>
+  <script src="./pro-field-pack.js?v=28"></script>
 
   <style>
     :root {
@@ -817,6 +817,7 @@
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button type="button" id="shiftStartBtn" onclick="toggleShiftTimer()" class="px-2 py-0.5 rounded-full bg-[#137333] text-white text-[10px] font-black">▶️ ابدأ</button>
+          <button type="button" onclick="openResetModal()" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black" title="تصفير اليوم بالكامل">🧹 تصفير</button>
           <button type="button" onclick="openProToolsModal('report')" class="px-2 py-0.5 rounded-full border text-[10px] font-black" style="background: var(--surface); border-color: var(--border);">📊</button>
         </div>
       </div>
@@ -2217,6 +2218,11 @@
         tempLetters = [];
         localStorage.setItem(TEMP_LETTERS_KEY, '[]');
       }
+      if (window.PRO2) {
+        PRO2.skippedUids = [];
+        try { localStorage.setItem('dueren_v2_skipped_v1', '[]'); } catch (e) {}
+      }
+      if (typeof clearTodaysWorkSheetLoaded === 'function') clearTodaysWorkSheetLoaded();
       if (typeof clearBreadcrumbTrail === 'function') clearBreadcrumbTrail();
       closeResetModal();
       rebuildMarkersAndUI();
