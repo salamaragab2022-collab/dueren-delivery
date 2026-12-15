@@ -1,6 +1,6 @@
-const APP_CACHE = 'dueren-zu01055-app-v11';
-const TILE_CACHE = 'dueren-zu01055-tiles-v11';
-const RUNTIME_CACHE = 'dueren-zu01055-runtime-v11';
+const APP_CACHE = 'dueren-zu01055-app-v12';
+const TILE_CACHE = 'dueren-zu01055-tiles-v12';
+const RUNTIME_CACHE = 'dueren-zu01055-runtime-v12';
 const MAX_TILES = 600;
 
 const CORE_ASSETS = [
