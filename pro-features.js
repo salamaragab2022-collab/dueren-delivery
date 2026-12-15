@@ -361,12 +361,7 @@
 
     PRO.optimizedOrder = route.map((r) => r.uid);
 
-    // Update map polyline
-    if (window.routeLine) {
-      const pts = [[startLat, startLng], ...route.map((r) => [r.lat, r.lng])];
-      window.routeLine.setLatLngs(pts);
-    }
-
+    // Keep only the single blue line to the next target (do not draw full loop)
     rebuildMarkersAndUI();
     const savedM = Math.max(0, Math.round(origDist - newDist));
     showToast(`🔀 تم ترتيب ${route.length} محطة بأقصر مسار! (${Math.round(newDist)} م — وفّرت ${savedM} م)`, 4200);
@@ -515,6 +510,9 @@
 
   function startCompassLoop() {
     startAbsoluteOrientationSensor();
+    if (window.userPos && window.map) {
+      window.map.setView([window.userPos.lat, window.userPos.lng], Math.max(17, window.map.getZoom()), { animate: false });
+    }
     if (compassRafId) cancelAnimationFrame(compassRafId);
     const step = () => {
       if (!PRO.settings.compassEnabled) {
