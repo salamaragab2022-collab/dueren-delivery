@@ -837,38 +837,53 @@
   };
 
   window.toggleShiftTimer = function () {
-    if (!PRO.shift.active) {
-      PRO.shift.active = true;
-      PRO.shift.startTime = PRO.shift.startTime || Date.now();
-      saveShift();
-      showToast('⏱️ بدأت الوردية — بالتوفيق!');
-    } else {
-      const all = getAllUnifiedStops();
-      const doneBase = all.filter((s) => !s.isLetter && !s.paused && s.done).length;
-      const doneLetters = all.filter((s) => s.isLetter && s.done).length;
-      saveCurrentShiftToHistory();
-      if (typeof window.recordTimesheetEntry === 'function') {
-        window.recordTimesheetEntry(PRO.shift.startTime, Date.now(), doneBase, doneLetters, PRO.shift.distanceM);
+    try {
+      if (!PRO.shift.active) {
+        PRO.shift.active = true;
+        PRO.shift.startTime = Date.now();
+        PRO.shift.distanceM = 0;
+        PRO.shift.lastPos = window.userPos ? { ...window.userPos } : null;
+        PRO.shift.deliveredTimestamps = [];
+        saveShift();
+        showToast('⏱️ بدأت الوردية — بالتوفيق!');
+      } else {
+        const startSnapshot = PRO.shift.startTime || Date.now();
+        const distSnapshot = PRO.shift.distanceM || 0;
+
+        // Immediately flip state to inactive FIRST so the button can NEVER get stuck!
+        PRO.shift.active = false;
+        PRO.shift.startTime = null;
+        PRO.shift.distanceM = 0;
+        PRO.shift.lastPos = null;
+        PRO.optimizedOrder = null;
+        saveShift();
+
+        try {
+          const all = typeof getAllUnifiedStops === 'function' ? getAllUnifiedStops() : [];
+          const doneBase = all.filter((s) => !s.isLetter && !s.paused && s.done).length;
+          const doneLetters = all.filter((s) => s.isLetter && s.done).length;
+          saveCurrentShiftToHistory();
+          if (typeof window.recordTimesheetEntry === 'function') {
+            window.recordTimesheetEntry(startSnapshot, Date.now(), doneBase, doneLetters, distSnapshot);
+          }
+        } catch (e) {}
+
+        // Reset all delivery pins back to their original state on the map
+        try {
+          window.baseDone = {};
+          localStorage.setItem(window.BASE_DONE_KEY, '{}');
+          if (typeof window.clearBreadcrumbTrail === 'function') window.clearBreadcrumbTrail();
+          if (typeof window.rebuildAllBaseMarkers === 'function') window.rebuildAllBaseMarkers();
+          if (typeof window.rebuildMarkersAndUI === 'function') window.rebuildMarkersAndUI();
+          if (typeof window.fitFullRoute === 'function') window.fitFullRoute();
+        } catch (e) {}
+
+        showToast('🏁 تم إنهاء الوردية وحفظ ساعاتها — ورجعت كل دبابيس الخريطة لوضعها الأصلي!');
       }
-      PRO.shift.active = false;
-      PRO.shift.startTime = null;
-      PRO.shift.distanceM = 0;
-      PRO.shift.lastPos = null;
-      PRO.optimizedOrder = null;
-      saveShift();
-
-      // Reset all delivery pins back to their original state on the map (while keeping shift saved in Stundenzettel!)
-      window.baseDone = {};
-      try { localStorage.setItem(window.BASE_DONE_KEY, '{}'); } catch (e) {}
-      if (typeof window.clearBreadcrumbTrail === 'function') window.clearBreadcrumbTrail();
-      if (typeof window.rebuildAllBaseMarkers === 'function') window.rebuildAllBaseMarkers();
-      if (typeof window.rebuildMarkersAndUI === 'function') window.rebuildMarkersAndUI();
-      if (typeof window.fitFullRoute === 'function') window.fitFullRoute();
-
-      showToast('🏁 تم إنهاء الوردية وحفظ ساعاتها — ورجعت كل دبابيس الخريطة لوضعها الأصلي!');
+    } finally {
+      try { updateShiftBar(); } catch (e) {}
+      try { if (typeof window.updateWideShiftDeliverBar === 'function') window.updateWideShiftDeliverBar(); } catch (e) {}
     }
-    updateShiftBar();
-    if (typeof window.updateWideShiftDeliverBar === 'function') window.updateWideShiftDeliverBar();
   };
 
   function formatDuration(ms) {
