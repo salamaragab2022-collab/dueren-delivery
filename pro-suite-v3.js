@@ -16,14 +16,14 @@
   };
 
   const TRAVEL_MODES = {
-    walk: { key: 'walk', icon: '🚶', ar: 'مشي', de: 'Zu Fuß', speedMpm: 75, proxM: 25, osrm: 'foot' },
-    bike: { key: 'bike', icon: '🚴', ar: 'عجلة', de: 'Fahrrad', speedMpm: 240, proxM: 45, osrm: 'bike' },
-    car:  { key: 'car',  icon: '🚗', ar: 'سيارة', de: 'Auto', speedMpm: 450, proxM: 65, osrm: 'driving' },
+    bike: { key: 'bike', icon: '🚴', ar: 'عجلة', de: 'Fahrrad', speedMpm: 240, proxM: 45, osrm: 'bike', gmaps: 'bicycling', routeBase: 'https://routing.openstreetmap.de/routed-bike/route/v1/driving' },
+    walk: { key: 'walk', icon: '🚶', ar: 'مشي', de: 'Zu Fuß', speedMpm: 75, proxM: 25, osrm: 'foot', gmaps: 'walking', routeBase: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving' },
+    car:  { key: 'car',  icon: '🚗', ar: 'سيارة', de: 'Auto', speedMpm: 450, proxM: 65, osrm: 'driving', gmaps: 'driving', routeBase: 'https://routing.openstreetmap.de/routed-car/route/v1/driving' },
   };
-  const MODE_ORDER = ['walk', 'bike', 'car'];
+  const MODE_ORDER = ['bike', 'walk', 'car'];
 
   window.PRO3 = {
-    travelMode: 'walk',
+    travelMode: 'bike',
     lang: 'ar',
     sheetRows: [], // [{ id, action: 'add'|'pause'|'remove', street, hnr, subscriber, prod, count, note, pauseFrom, pauseUntil }]
     excludedList: [],
@@ -35,6 +35,11 @@
     try {
       const m = localStorage.getItem(K3.TRAVEL_MODE);
       if (m && TRAVEL_MODES[m]) PRO3.travelMode = m;
+      if (!localStorage.getItem('dueren_v27_default_bike')) {
+        PRO3.travelMode = 'bike';
+        localStorage.setItem(K3.TRAVEL_MODE, 'bike');
+        localStorage.setItem('dueren_v27_default_bike', '1');
+      }
       const l = localStorage.getItem(K3.LANG);
       if (l === 'ar' || l === 'de') PRO3.lang = l;
       const ex = JSON.parse(localStorage.getItem(K3.EXCLUDED_LIST) || 'null');
