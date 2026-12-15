@@ -31,11 +31,11 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <script src="./encrypted-data.js?v=26"></script>
-  <script src="./pro-features.js?v=26"></script>
-  <script src="./pro-suite-v2.js?v=26"></script>
-  <script src="./pro-suite-v3.js?v=26"></script>
-  <script src="./pro-field-pack.js?v=26"></script>
+  <script src="./encrypted-data.js?v=27"></script>
+  <script src="./pro-features.js?v=27"></script>
+  <script src="./pro-suite-v2.js?v=27"></script>
+  <script src="./pro-suite-v3.js?v=27"></script>
+  <script src="./pro-field-pack.js?v=27"></script>
 
   <style>
     :root {
@@ -2407,12 +2407,13 @@
         nextConnectorLine.setLatLngs(fallbackPts);
       }
 
-      // Street-snap this single leg via OSRM so the blue line follows real roads to the next house
-      const legKey = `${startPt[0].toFixed(4)},${startPt[1].toFixed(4)}->${target.uid}`;
+      // Street-snap this single leg via Official German OSM Bike Router (Radwege / Fahrrad)
+      const modeObj = typeof getActiveTravelMode === 'function' ? getActiveTravelMode() : { key: 'bike', routeBase: 'https://routing.openstreetmap.de/routed-bike/route/v1/driving' };
+      const legKey = `${modeObj.key}:${startPt[0].toFixed(4)},${startPt[1].toFixed(4)}->${target.uid}`;
       if (legKey !== lastSnappedLegKey) {
         lastSnappedLegKey = legKey;
-        const profile = (typeof getActiveTravelMode === 'function' ? getActiveTravelMode().osrm : 'foot') || 'foot';
-        fetch(`https://router.project-osrm.org/route/v1/${profile}/${startPt[1]},${startPt[0]};${endPt[1]},${endPt[0]}?overview=full&geometries=geojson`)
+        const routeBase = modeObj.routeBase || 'https://routing.openstreetmap.de/routed-bike/route/v1/driving';
+        fetch(`${routeBase}/${startPt[1]},${startPt[0]};${endPt[1]},${endPt[0]}?overview=full&geometries=geojson`)
           .then((r) => (r.ok ? r.json() : null))
           .then((d) => {
             if (lastSnappedLegKey !== legKey) return;
@@ -2420,6 +2421,14 @@
               const pts = d.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]);
               if (nextConnectorCasing) nextConnectorCasing.setLatLngs(pts);
               if (nextConnectorLine) nextConnectorLine.setLatLngs(pts);
+              if (typeof d.routes[0].distance === 'number') {
+                const realD = Math.round(d.routes[0].distance);
+                const realMins = Math.max(1, Math.round(realD / (modeObj.speedMpm || 240)));
+                const isDeR = window.PRO3 && PRO3.lang === 'de';
+                document.getElementById('navDistTime').textContent = isDeR
+                  ? `${realD} m (${realMins} Min ${modeObj.de})`
+                  : `${realD} م (${realMins} د ${modeObj.ar})`;
+              }
             }
           })
           .catch(() => {});
@@ -2639,9 +2648,10 @@
                   distMeters(userPos.lat, userPos.lng, item.lat, item.lng)
                 )} ${isDeList ? 'm' : 'م'}</span>`
               : '';
+          const gTravel = (typeof getActiveTravelMode === 'function' && getActiveTravelMode().gmaps) || 'bicycling';
           const gUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
             item.street + ' ' + item.hnr + ', 52353 Düren'
-          )}&travelmode=walking`;
+          )}&travelmode=${gTravel}`;
 
           const prodBadge = item.paused
             ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-slate-500 text-white">🏖️ ${isDeList ? 'Urlaub bis' : 'إجازة حتى'} ${item.pauseUntil}</span>`
