@@ -31,10 +31,10 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <script src="./encrypted-data.js?v=16"></script>
-  <script src="./pro-features.js?v=16"></script>
-  <script src="./pro-suite-v2.js?v=16"></script>
-  <script src="./pro-suite-v3.js?v=16"></script>
+  <script src="./encrypted-data.js?v=17"></script>
+  <script src="./pro-features.js?v=17"></script>
+  <script src="./pro-suite-v2.js?v=17"></script>
+  <script src="./pro-suite-v3.js?v=17"></script>
 
   <style>
     :root {
@@ -268,19 +268,25 @@
       font-size: 0.85rem !important;
     }
 
-    /* Compass heading arrow on blue dot */
+    /* Pro Google-Maps Style Blue Radar Heading Cone on User Dot */
     .user-heading-arrow {
       position: absolute;
-      top: -11px;
-      left: 50%;
-      margin-left: -6px;
-      width: 0;
-      height: 0;
-      border-left: 6px solid transparent;
-      border-right: 6px solid transparent;
-      border-bottom: 10px solid #1a73e8;
-      transform-origin: 6px 20px;
+      top: -28px;
+      left: -28px;
+      width: 74px;
+      height: 74px;
+      border-radius: 9999px;
+      background: conic-gradient(
+        from -34deg at 50% 50%,
+        rgba(26, 115, 232, 0.52) 0deg,
+        rgba(26, 115, 232, 0.22) 34deg,
+        rgba(26, 115, 232, 0.52) 68deg,
+        transparent 70deg,
+        transparent 360deg
+      );
       pointer-events: none;
+      transform-origin: 50% 50%;
+      will-change: transform;
     }
   </style>
 </head>
@@ -644,6 +650,29 @@
           <span>قفل</span>
         </button>
       </div>
+
+      <!-- Pro Floating Compass Dial HUD (Visible when Compass Mode is Active) -->
+      <button
+        type="button"
+        id="proCompassDial"
+        onclick="toggleCompassMode()"
+        title="بوصلة احترافية — اضغط لإعادة الخريطة للشمال"
+        class="hidden absolute top-14 left-3 z-[950] w-16 h-16 rounded-full bg-slate-900/90 text-white border-2 border-white/80 shadow-2xl flex-col items-center justify-center backdrop-blur-md active:scale-95 transition"
+      >
+        <!-- Rotating Cardinal Rose Ring -->
+        <div id="compassRoseRing" class="absolute inset-0.5 rounded-full pointer-events-none" style="will-change: transform;">
+          <span class="absolute top-0.5 left-1/2 -translate-x-1/2 text-[10px] font-black text-red-400 leading-none font-latin">N</span>
+          <span class="absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[8px] font-bold text-slate-400 leading-none font-latin">S</span>
+          <span class="absolute right-1 top-1/2 -translate-y-1/2 text-[8px] font-bold text-slate-400 leading-none font-latin">E</span>
+          <span class="absolute left-1 top-1/2 -translate-y-1/2 text-[8px] font-bold text-slate-400 leading-none font-latin">W</span>
+        </div>
+        <!-- Green Next-House Bearing Pointer on Outer Edge -->
+        <div id="compassTargetBearing" class="hidden absolute inset-0 pointer-events-none" style="will-change: transform;">
+          <span class="absolute -top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-slate-950 shadow"></span>
+        </div>
+        <!-- Live Digital Heading -->
+        <span id="compassDegText" class="relative z-10 font-latin text-[10px] font-black text-white leading-none">0° N</span>
+      </button>
 
       <!-- Floating Camera Scanner Pill on Map Bottom-Right -->
       <button
