@@ -1,6 +1,6 @@
-const APP_CACHE = 'dueren-zu01055-app-v17';
-const TILE_CACHE = 'dueren-zu01055-tiles-v17';
-const RUNTIME_CACHE = 'dueren-zu01055-runtime-v17';
+const APP_CACHE = 'dueren-zu01055-app-v18';
+const TILE_CACHE = 'dueren-zu01055-tiles-v18';
+const RUNTIME_CACHE = 'dueren-zu01055-runtime-v18';
 const MAX_TILES = 600;
 
 const CORE_ASSETS = [
@@ -11,6 +11,7 @@ const CORE_ASSETS = [
   './pro-features.js',
   './pro-suite-v2.js',
   './pro-suite-v3.js',
+  './pro-field-pack.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './vendor/tailwindcss.min.js',
