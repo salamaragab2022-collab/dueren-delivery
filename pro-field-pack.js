@@ -476,11 +476,42 @@
   };
 
   // --------------------------------------------------------------------------
-  // #36: LIVE REMAINING BAG COUNTER (WHAT'S LEFT IN YOUR BAG RIGHT NOW!)
+  // #36: LIVE REMAINING BAG COUNTER (ONLY SHOWS COUNT AFTER TODAY'S SHEET IS LOADED)
   // --------------------------------------------------------------------------
+  window.isTodaysWorkSheetLoaded = function () {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      return localStorage.getItem('dueren_sheet_loaded_date') === today;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  window.markTodaysWorkSheetLoaded = function () {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      localStorage.setItem('dueren_sheet_loaded_date', today);
+    } catch (e) {}
+    updateRemainingBagBar();
+  };
+
+  window.clearTodaysWorkSheetLoaded = function () {
+    try { localStorage.removeItem('dueren_sheet_loaded_date'); } catch (e) {}
+    updateRemainingBagBar();
+  };
+
   window.updateRemainingBagBar = function () {
     const el = document.getElementById('pickupBundleBar');
     if (!el) return;
+    const isDe = window.PRO3 && PRO3.lang === 'de';
+
+    if (!isTodaysWorkSheetLoaded()) {
+      el.innerHTML = isDe
+        ? `<button type="button" onclick="openSheetScannerModal()" class="w-full text-left underline decoration-dotted">📄 Tages-Zustellbuch scannen, um die genaue Zeitungsanzahl anzuzeigen</button>`
+        : `<button type="button" onclick="openSheetScannerModal()" class="w-full text-right underline decoration-dotted">📄 صوّر وحمّل ورقة العمل (Zustellbuch) لحساب عدد الجرائد في شنطتك اليوم</button>`;
+      return;
+    }
+
     const remainingBase = (window.BASE_STOPS || []).filter(
       (s) => !window.baseDone[s.id] && !(typeof isStopPausedToday === 'function' && isStopPausedToday(s))
     );
@@ -500,7 +531,6 @@
       }
     }
 
-    const isDe = window.PRO3 && PRO3.lang === 'de';
     const breakdown = Object.entries(counts).map(([p, n]) => `${n}× ${p}`).join(' + ') || '0';
     const ltrTxt = remainingLetters > 0 ? (isDe ? ` + ${remainingLetters} Briefe` : ` + ${remainingLetters} جواب`) : '';
 
