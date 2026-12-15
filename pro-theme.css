@@ -129,8 +129,23 @@ body {
   box-shadow: 0 0 18px rgba(16, 185, 129, 0.45) !important;
 }
 
+/* Uber-Driver Floating Bottom Card on Map */
+#uberFloatingCard {
+  background: rgba(11, 16, 28, 0.92);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+}
+
 #mapWrap .bottom-4.left-3 {
-  bottom: 76px !important;
+  bottom: 242px !important;
+}
+
+@media (min-width: 768px) {
+  #mapWrap .bottom-4.left-3 {
+    bottom: 24px !important;
+  }
 }
 
 #mapWrap .bottom-4.left-3 button.bg-white {
