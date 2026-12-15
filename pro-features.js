@@ -508,73 +508,81 @@
     lastHardwareCompassTs = Date.now();
   }
 
+  let lastCompassFrameTs = 0;
+  let lastRenderedHeading = -999;
+  let lastRenderedDegInt = -999;
+  let lastRenderedSensorLive = null;
+
   function startCompassLoop() {
     startAbsoluteOrientationSensor();
-    if (window.userPos && window.map) {
-      window.map.setView([window.userPos.lat, window.userPos.lng], Math.max(17, window.map.getZoom()), { animate: false });
+    const dial = document.getElementById('proCompassDial');
+    if (dial) {
+      dial.classList.remove('hidden');
+      dial.classList.add('flex');
     }
+    const targetDot = document.getElementById('compassTargetBearing');
+    if (targetDot) targetDot.classList.remove('hidden');
     if (compassRafId) cancelAnimationFrame(compassRafId);
-    const step = () => {
+    const step = (ts) => {
       if (!PRO.settings.compassEnabled) {
         compassRafId = null;
         return;
       }
-      const currentMod = ((smoothHeadingUnwrapped % 360) + 360) % 360;
-      let delta = ((rawHeadingTarget - currentMod + 540) % 360) - 180;
-      if (Math.abs(delta) > 0.15) {
-        smoothHeadingUnwrapped += delta * 0.18;
-      }
+      // Throttle to ~20fps max so mobile CPU & button taps stay 100% instant
+      if (ts - lastCompassFrameTs >= 50) {
+        lastCompassFrameTs = ts;
+        const currentMod = ((smoothHeadingUnwrapped % 360) + 360) % 360;
+        let delta = ((rawHeadingTarget - currentMod + 540) % 360) - 180;
+        if (Math.abs(delta) > 0.4) {
+          smoothHeadingUnwrapped += delta * 0.22;
+        }
 
-      const normDeg = ((smoothHeadingUnwrapped % 360) + 360) % 360;
-      PRO.headingDeg = normDeg;
-      renderCompassVisuals(smoothHeadingUnwrapped, normDeg);
+        const normDeg = ((smoothHeadingUnwrapped % 360) + 360) % 360;
+        PRO.headingDeg = normDeg;
+        if (Math.abs(smoothHeadingUnwrapped - lastRenderedHeading) >= 0.4) {
+          lastRenderedHeading = smoothHeadingUnwrapped;
+          renderCompassVisuals(smoothHeadingUnwrapped, normDeg);
+        }
+      }
       compassRafId = requestAnimationFrame(step);
     };
     compassRafId = requestAnimationFrame(step);
   }
 
   function renderCompassVisuals(unwrappedDeg, normDeg) {
-    // Keep Leaflet #map upright so dragging, tapping pins, and reading house numbers NEVER break!
-    const mapEl = document.getElementById('map');
-    if (mapEl && mapEl.style.transform) {
-      mapEl.style.transition = '';
-      mapEl.style.transform = '';
-    }
-
     // 1. Rotate Google-Maps style blue radar cone smoothly on the user's GPS dot
     const cone = document.getElementById('userHeadingArrow');
     if (cone) {
-      cone.style.transform = `rotate(${unwrappedDeg.toFixed(2)}deg)`;
+      cone.style.transform = `rotate(${unwrappedDeg.toFixed(1)}deg)`;
     }
 
-    // 2. Update Pro Compass Dial HUD (North ring + live degrees + next-house bearing dot)
-    const dial = document.getElementById('proCompassDial');
-    if (dial) {
-      dial.classList.remove('hidden');
-      dial.classList.add('flex');
-      const ring = document.getElementById('compassRoseRing');
-      if (ring) ring.style.transform = `rotate(${-unwrappedDeg.toFixed(2)}deg)`;
+    // 2. Rotate Compass Dial ring (NO classList mutations inside loop!)
+    const ring = document.getElementById('compassRoseRing');
+    if (ring) ring.style.transform = `rotate(${-unwrappedDeg.toFixed(1)}deg)`;
+
+    const degInt = Math.round(normDeg);
+    const sensorLive = Date.now() - lastHardwareCompassTs < 4000;
+    if (degInt !== lastRenderedDegInt || sensorLive !== lastRenderedSensorLive) {
+      lastRenderedDegInt = degInt;
+      lastRenderedSensorLive = sensorLive;
       const degTxt = document.getElementById('compassDegText');
-      const sensorLive = Date.now() - lastHardwareCompassTs < 4000;
       if (degTxt) {
-        degTxt.textContent = `${Math.round(normDeg)}° ${headingToCardinal(normDeg)}`;
+        degTxt.textContent = `${degInt}° ${headingToCardinal(degInt)}`;
         degTxt.style.color = sensorLive ? '#34d399' : '#fbbf24';
       }
+    }
 
-      const targetDot = document.getElementById('compassTargetBearing');
-      if (targetDot && window.userPos && window.currentNavTarget) {
-        const bearing = computeBearingDeg(
-          window.userPos.lat,
-          window.userPos.lng,
-          window.currentNavTarget.lat,
-          window.currentNavTarget.lng
-        );
-        const relBearing = bearing - normDeg;
-        targetDot.style.transform = `rotate(${relBearing.toFixed(1)}deg)`;
-        targetDot.classList.remove('hidden');
-      } else if (targetDot) {
-        targetDot.classList.add('hidden');
-      }
+    const targetDot = document.getElementById('compassTargetBearing');
+    if (targetDot && window.userPos && window.currentNavTarget) {
+      const bearing = computeBearingDeg(
+        window.userPos.lat,
+        window.userPos.lng,
+        window.currentNavTarget.lat,
+        window.currentNavTarget.lng
+      );
+      const relBearing = bearing - normDeg;
+      targetDot.style.transform = `rotate(${relBearing.toFixed(1)}deg)`;
+      if (targetDot.style.display === 'none') targetDot.style.display = '';
     }
   }
 
@@ -929,10 +937,12 @@
 
     const btn = document.getElementById('shiftStartBtn');
     if (btn) {
-      btn.textContent = PRO.shift.active ? (isDeShift ? '⏹️ Ende' : '⏹️ إنهاء') : (isDeShift ? '▶️ Start' : '▶️ ابدأ');
-      btn.className = PRO.shift.active
+      const wantText = PRO.shift.active ? (isDeShift ? '⏹️ Ende' : '⏹️ إنهاء') : (isDeShift ? '▶️ Start' : '▶️ ابدأ');
+      const wantCls = PRO.shift.active
         ? 'px-2 py-0.5 rounded-full bg-red-600 text-white text-[10px] font-black'
         : 'px-2 py-0.5 rounded-full bg-[#137333] text-white text-[10px] font-black';
+      if (btn.textContent !== wantText) btn.textContent = wantText;
+      if (btn.className !== wantCls) btn.className = wantCls;
     }
   }
 
