@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Roboto:wght@500;700;900&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS (Cached by Service Worker for offline resilience) -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind CSS (Local primary + CDN fallback for 100% Zero-Internet Offline Boot) -->
+  <script src="./vendor/tailwindcss.min.js" onerror="this.onerror=null;this.src='https://cdn.tailwindcss.com';"></script>
 
   <!-- Leaflet Map (Local primary + CDN fallback for zero blank-screen risk) -->
   <link rel="stylesheet" href="./vendor/leaflet.css" onerror="this.onerror=null;this.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';" />
@@ -31,10 +31,10 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <script src="./encrypted-data.js?v=14"></script>
-  <script src="./pro-features.js?v=14"></script>
-  <script src="./pro-suite-v2.js?v=14"></script>
-  <script src="./pro-suite-v3.js?v=14"></script>
+  <script src="./encrypted-data.js?v=15"></script>
+  <script src="./pro-features.js?v=15"></script>
+  <script src="./pro-suite-v2.js?v=15"></script>
+  <script src="./pro-suite-v3.js?v=15"></script>
 
   <style>
     :root {
@@ -1317,6 +1317,12 @@
 
         <div id="sheetParsedList" class="space-y-2 max-h-60 overflow-y-auto"></div>
 
+        <!-- Silent Cancellation / Missing from Today's Zustellbuch Diff Box -->
+        <div id="sheetMissingBox" class="hidden p-2.5 rounded-xl border border-amber-300 bg-amber-50 space-y-2">
+          <div class="text-xs font-black text-amber-900">❓ اختفوا من ورقة اليوم (احتمال إجازة أو إلغاء صامت):</div>
+          <div id="sheetMissingList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+        </div>
+
         <textarea id="sheetRawText" rows="3" dir="ltr" placeholder="النص الخام المقروء من الورقة..." class="hidden w-full p-2 rounded-xl border text-[11px] font-latin" style="background: var(--surface-2); border-color: var(--border);"></textarea>
 
         <button type="button" id="applySheetBtn" onclick="applyParsedSheetChanges()" class="hidden w-full py-3 rounded-xl bg-[#137333] hover:bg-emerald-800 text-white text-sm font-black shadow-lg">
@@ -1449,6 +1455,7 @@
     let isSheetExpanded = false;
 
     window.userPos = null;
+    let autoFollowGps = true;
     let gpsWatchId = null;
     let userMarker = null;
     let userAccCircle = null;
@@ -1678,6 +1685,14 @@
       showToast(`🗺️ ${LAYERS[currentLayerIdx].label}`);
     }
 
+    map.on('dragstart', () => {
+      if (gpsWatchId !== null && autoFollowGps) {
+        autoFollowGps = false;
+        const fab = document.getElementById('recenterFab');
+        if (fab) fab.className = 'w-12 h-12 rounded-full bg-amber-100 text-amber-900 border-2 border-amber-400 shadow-xl flex items-center justify-center text-xl active:scale-95 transition';
+      }
+    });
+
     map.on('moveend zoomend', () => {
       const c = map.getCenter();
       saveUiPrefs({ mapCenter: { lat: c.lat, lng: c.lng }, mapZoom: map.getZoom() });
@@ -1865,6 +1880,7 @@
                 <button onclick="toggleBaseStop(${stop.id})" class="flex-1 py-1.5 px-2.5 rounded-full text-xs font-black text-white ${isDone ? 'bg-[#1e8e3e]' : 'bg-[#1a73e8]'}">
                   ${isDone ? 'تم التوزيع ✓' : 'تأكيد التوزيع'}
                 </button>
+                <button onclick="enablePinDragForStop(${stop.id})" class="py-1.5 px-2 rounded-full text-xs font-black bg-amber-100 text-amber-900" title="سحب الدبوس لمكان الصندوق بالظبط">📌</button>
                 <button onclick="openIssueModal('base_${stop.id}', '${stop.street.replace(/'/g, '')} ${stop.hnr}', '${stop.subscriber.replace(/'/g, '')}')" class="py-1.5 px-2 rounded-full text-xs font-black bg-red-100 text-red-700">⚠️</button>
                 <a href="${gUrl}" target="_blank" class="py-1.5 px-2.5 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300 no-underline">🧭</a>
               </div>
@@ -1873,6 +1889,27 @@
         });
         baseMarkers[stop.id] = m;
       });
+    };
+
+    // Drag-to-Adjust Mailbox Pin (Gap #2)
+    window.enablePinDragForStop = function (stopId) {
+      const m = baseMarkers[stopId];
+      const stop = BASE_STOPS.find((s) => s.id === stopId);
+      if (!m || !stop) return;
+      m.closePopup();
+      if (m.dragging) {
+        m.dragging.enable();
+        showToast(`📌 اسحب دبوس ${stop.street} ${stop.hnr} بصباعك وحطه فوق مكان صندوق البريد بالظبط!`, 4500);
+        m.once('dragend', () => {
+          const pos = m.getLatLng();
+          stop.lat = pos.lat;
+          stop.lng = pos.lng;
+          m.dragging.disable();
+          try { localStorage.setItem('dueren_pro_custom_stops_v1', JSON.stringify(BASE_STOPS)); } catch (e) {}
+          rebuildMarkersAndUI();
+          showToast(`✅ تم حفظ مكان صندوق البريد الدقيق لـ ${stop.street} ${stop.hnr}!`);
+        });
+      }
     };
 
     function rebuildLetterMarkers(targetUid = null) {
@@ -2172,10 +2209,13 @@
 
     function completeCurrentNavStop() {
       if (!currentNavTarget) return;
-      if (currentNavTarget.isLetter) toggleTempLetter(currentNavTarget.uid);
-      else toggleBaseStop(currentNavTarget.id);
+      const doneTarget = { ...currentNavTarget };
+      if (doneTarget.isLetter) toggleTempLetter(doneTarget.uid);
+      else toggleBaseStop(doneTarget.id);
+      if (typeof showUndoBar === 'function') {
+        showUndoBar(!!doneTarget.isLetter, doneTarget.isLetter ? doneTarget.uid : doneTarget.id, `${doneTarget.street} ${doneTarget.hnr}`);
+      }
       if (currentNavTarget) {
-        showToast(`✓ تم التسليم! التالي: ${currentNavTarget.street} ${currentNavTarget.hnr}`);
         if (window.PRO && PRO.settings.voiceEnabled && typeof announceStop === 'function') {
           announceStop(currentNavTarget);
         }
@@ -2451,6 +2491,9 @@
         userMarker.setLatLng([lat, lng]);
         userAccCircle.setLatLng([lat, lng]).setRadius(Math.min(acc, 60));
       }
+      if (autoFollowGps && gpsWatchId !== null) {
+        map.panTo([lat, lng], { animate: true, duration: 0.45 });
+      }
       checkSpecialStopProximity(lat, lng);
       if (typeof checkPickupBundleProximity === 'function') checkPickupBundleProximity(lat, lng);
       rebuildMarkersAndUI();
@@ -2500,8 +2543,14 @@
     }
 
     function recenterGPS() {
+      autoFollowGps = true;
+      const fab = document.getElementById('recenterFab');
+      if (fab && gpsWatchId !== null) {
+        fab.className = 'w-12 h-12 rounded-full bg-[#1a73e8] text-white border-2 border-white shadow-xl flex items-center justify-center text-xl active:scale-95 transition';
+      }
       if (userPos) {
         map.flyTo([userPos.lat, userPos.lng], 18, { duration: 0.5 });
+        showToast('🎯 تم تفعيل تتبع الكاميرا التلقائي لموقعك');
       } else {
         toggleGPS();
       }
