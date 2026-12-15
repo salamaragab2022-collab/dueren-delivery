@@ -31,11 +31,11 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <script src="./encrypted-data.js?v=18"></script>
-  <script src="./pro-features.js?v=18"></script>
-  <script src="./pro-suite-v2.js?v=18"></script>
-  <script src="./pro-suite-v3.js?v=18"></script>
-  <script src="./pro-field-pack.js?v=18"></script>
+  <script src="./encrypted-data.js?v=19"></script>
+  <script src="./pro-features.js?v=19"></script>
+  <script src="./pro-suite-v2.js?v=19"></script>
+  <script src="./pro-suite-v3.js?v=19"></script>
+  <script src="./pro-field-pack.js?v=19"></script>
 
   <style>
     :root {
@@ -293,7 +293,7 @@
     }
   </style>
 </head>
-<body>
+<body class="dark-ui">
 
   <!-- =========================================================
        0. PASSWORD LOCK SCREEN (AES-256 ENCRYPTED DATA)
@@ -412,6 +412,28 @@
       </button>
     </div>
   </header>
+
+  <!-- Wide One-Tap Active Shift Delivery Bar (Appears when ▶️ ابدأ is pressed) -->
+  <button
+    type="button"
+    id="wideShiftDeliverBar"
+    onclick="tapWideShiftBarDeliver()"
+    class="hidden w-full bg-[#102a1d] hover:bg-[#143826] active:scale-[0.99] text-white border-b-2 border-emerald-400 px-3 py-2.5 shadow-xl z-[1080] shrink-0 text-right transition cursor-pointer"
+  >
+    <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1">
+        <div id="wsbHnr" class="min-w-[54px] h-[50px] px-2 rounded-2xl bg-emerald-400 text-slate-950 font-latin text-xl font-black flex items-center justify-center shrink-0 shadow">--</div>
+        <div class="min-w-0 flex-1">
+          <div id="wsbStreet" class="font-latin text-base sm:text-lg font-black text-white truncate leading-tight" dir="ltr" style="text-align:right;">--</div>
+          <div id="wsbSub" class="text-xs sm:text-sm text-emerald-200 font-bold truncate mt-0.5">--</div>
+          <div id="wsbNote" class="hidden mt-1 px-2 py-0.5 rounded-lg bg-amber-300 text-slate-950 text-[11px] font-black truncate"></div>
+        </div>
+      </div>
+      <div id="wsbActionHint" class="shrink-0 px-3 py-2 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-black shadow">
+        اضغط هنا للتسليم ← التالي ✓
+      </div>
+    </div>
+  </button>
 
   <!-- =========================================================
        2. MAIN WORKSPACE: MAP + BOTTOM/SIDE CHECKLIST DRAWER
@@ -1751,8 +1773,8 @@
           map.removeLayer(LAYERS[currentLayerIdx].layer);
           currentLayerIdx = p.currentLayerIdx;
           LAYERS[currentLayerIdx].layer.addTo(map);
-          document.body.classList.toggle('dark-ui', LAYERS[currentLayerIdx].dark || (window.PRO && PRO.settings.gloveMode));
         }
+        document.body.classList.add('dark-ui');
         if (typeof p.proximityAlertsEnabled === 'boolean' && p.proximityAlertsEnabled !== proximityAlertsEnabled) {
           proximityAlertsEnabled = p.proximityAlertsEnabled;
           const pill = document.getElementById('alertPill');
