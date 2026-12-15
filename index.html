@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-theme.css?v=12" />
-  <script src="./encrypted-data.js?v=12"></script>
-  <script src="./pro-features.js?v=12"></script>
-  <script src="./pro-suite-v2.js?v=12"></script>
-  <script src="./pro-suite-v3.js?v=12"></script>
-  <script src="./pro-nav-v4.js?v=12"></script>
+  <link rel="stylesheet" href="./pro-theme.css?v=13" />
+  <script src="./encrypted-data.js?v=13"></script>
+  <script src="./pro-features.js?v=13"></script>
+  <script src="./pro-suite-v2.js?v=13"></script>
+  <script src="./pro-suite-v3.js?v=13"></script>
+  <script src="./pro-nav-v4.js?v=13"></script>
 
   <style>
     :root {
@@ -638,10 +638,37 @@
 
       <!-- Minimal Right-Edge Frosted Glass Controls (Uber Driver / Apple Maps Style) -->
       <div class="absolute top-14 right-3 z-[900] flex flex-col gap-2">
-        <button type="button" id="edgeMoreBtn" onclick="toggleMapQuickToolbar()" class="pro-glass-fab md:hidden" title="إظهار / إخفاء شريط الأدوات السريع">⚡</button>
+        <button type="button" id="edgeMoreBtn" onclick="toggleMapQuickToolbar()" class="pro-glass-fab" title="إظهار / إخفاء شريط الأدوات السريع">⚡</button>
         <button type="button" onclick="toggleFlashlight()" class="pro-glass-fab" title="كشاف الموبايل">🔦</button>
         <button type="button" onclick="toggleVoiceGuidance()" class="pro-glass-fab" title="التوجيه الصوتي">🔊</button>
         <button type="button" onclick="optimizeRouteNow()" class="pro-glass-fab" title="ترتيب أقصر مسار">🔀</button>
+      </div>
+
+      <!-- Uber-Driver Style Floating Active-Delivery Bottom Card on Map -->
+      <div id="uberFloatingCard" class="md:hidden absolute bottom-[78px] inset-x-3 z-[950] rounded-3xl p-3.5 border shadow-2xl space-y-2.5">
+        <div class="flex items-center justify-between gap-2.5" onclick="focusNextStop()">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <div id="uberHnr" class="min-w-[50px] h-[50px] px-2 rounded-2xl bg-emerald-500 text-slate-950 font-latin text-xl font-black flex items-center justify-center shrink-0 shadow-lg">--</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 text-[11px] font-extrabold text-emerald-400">
+                <span id="uberDist">-- م</span>
+                <span>•</span>
+                <span id="uberProgMini" class="text-slate-300">0 / 32</span>
+              </div>
+              <div id="uberStreet" class="font-latin text-base font-black text-white truncate" dir="ltr" style="text-align:right;">--</div>
+              <div id="uberSub" class="text-xs text-slate-400 font-bold truncate">--</div>
+            </div>
+          </div>
+          <a id="uberGmapsBtn" href="#" target="_blank" onclick="event.stopPropagation()" class="w-10 h-10 rounded-2xl bg-blue-600/90 text-white flex items-center justify-center text-base shrink-0 no-underline shadow">🧭</a>
+        </div>
+        <div id="uberNote" class="hidden px-2.5 py-1.5 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-200 text-xs font-extrabold"></div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="completeCurrentNavStop()" class="flex-1 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 text-sm font-black shadow-lg transition">
+            ✓ تم التسليم — التالي
+          </button>
+          <button type="button" onclick="if(currentNavTarget) toggleSkipStop(currentNavTarget.uid)" class="px-3.5 py-3 rounded-2xl bg-slate-800 border border-slate-700 text-slate-200 text-xs font-black active:scale-95" title="تأجيل">⏭️</button>
+          <button type="button" onclick="if(currentNavTarget) openIssueModal(currentNavTarget.uid, currentNavTarget.street + ' ' + currentNavTarget.hnr, currentNavTarget.subscriber)" class="px-3.5 py-3 rounded-2xl bg-red-950/80 border border-red-800/60 text-red-300 text-xs font-black active:scale-95" title="مشكلة">⚠️</button>
+        </div>
       </div>
 
       <!-- Floating Camera Scanner Pill on Map Bottom-Right (Desktop) -->
@@ -1695,8 +1722,8 @@
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
     const googleDefaultLayer = L.tileLayer(
-      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }
+      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+      { attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 20 }
     );
 
     const googleHybridLayer = L.layerGroup([
@@ -1713,14 +1740,14 @@
     ]);
 
     const googleDarkLayer = L.tileLayer(
-      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+      { attribution: '&copy; OpenStreetMap &copy; CARTO', subdomains: 'abcd', maxZoom: 20 }
     );
 
     const LAYERS = [
-      { layer: googleDefaultLayer, dark: false, label: 'خريطة جوجل الافتراضية' },
+      { layer: googleDefaultLayer, dark: false, label: 'خريطة Uber الداكنة الاحترافية' },
       { layer: googleHybridLayer, dark: false, label: 'القمر الصناعي الهجين' },
-      { layer: googleDarkLayer, dark: true, label: 'الوضع الليلي المريح للفجر' },
+      { layer: googleDarkLayer, dark: false, label: 'خريطة نهارية نظيفة (CARTO)' },
     ];
     googleDefaultLayer.addTo(map);
 
@@ -2167,6 +2194,31 @@
         noteEl.textContent = isLtr ? `✉️ ${target.note}` : `⚠️ ${target.note}`;
       } else {
         noteEl.classList.add('hidden');
+      }
+
+      // Sync Uber-style Floating Bottom Map Card
+      const uHnr = document.getElementById('uberHnr');
+      if (uHnr) {
+        uHnr.textContent = target.hnr;
+        uHnr.style.backgroundColor = isLtr ? '#ef4444' : '#10b981';
+        uHnr.style.color = isLtr ? '#ffffff' : '#052e16';
+        document.getElementById('uberStreet').textContent = `${target.street} ${target.hnr}`;
+        document.getElementById('uberSub').textContent = `${target.subscriber} • ${target.prod}`;
+        document.getElementById('uberDist').textContent = document.getElementById('navDistTime').textContent;
+        const doneAll = all.filter((s) => s.done && !s.paused).length;
+        const totAll = all.filter((s) => !s.paused).length;
+        document.getElementById('uberProgMini').textContent = `${doneAll} / ${totAll}`;
+        const uG = document.getElementById('uberGmapsBtn');
+        if (uG) uG.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(target.street + ' ' + target.hnr + ', 52353 Düren')}&travelmode=walking`;
+        const uNote = document.getElementById('uberNote');
+        if (uNote) {
+          if (target.note) {
+            uNote.textContent = isLtr ? `✉️ ${target.note}` : `⚠️ ${target.note}`;
+            uNote.classList.remove('hidden');
+          } else {
+            uNote.classList.add('hidden');
+          }
+        }
       }
 
       // Green Dashed Guidance Line from User Location to Target
