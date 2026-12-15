@@ -12,6 +12,7 @@
   const K3 = {
     TRAVEL_MODE: 'dueren_v3_travel_mode_v1',
     LANG: 'dueren_v3_lang_v1',
+    EXCLUDED_LIST: 'dueren_v3_excluded_list_v1',
   };
 
   const TRAVEL_MODES = {
@@ -25,6 +26,9 @@
     travelMode: 'walk',
     lang: 'ar',
     sheetRows: [], // [{ id, action: 'add'|'pause'|'remove', street, hnr, subscriber, prod, count, note, pauseFrom, pauseUntil }]
+    excludedList: [],
+    excludedMarkers: [],
+    pickupAlertShown: false,
   };
 
   function loadV3() {
@@ -33,13 +37,156 @@
       if (m && TRAVEL_MODES[m]) PRO3.travelMode = m;
       const l = localStorage.getItem(K3.LANG);
       if (l === 'ar' || l === 'de') PRO3.lang = l;
+      const ex = JSON.parse(localStorage.getItem(K3.EXCLUDED_LIST) || 'null');
+      if (Array.isArray(ex) && ex.length > 0) PRO3.excludedList = ex;
     } catch (e) {}
   }
 
   window.initProSuiteV3 = function () {
     loadV3();
+    if (PRO3.excludedList.length === 0 && window.EXCLUDED && window.EXCLUDED.address) {
+      PRO3.excludedList = [{
+        street: 'Ricarda-Huch-Straße',
+        hnr: '14',
+        address: window.EXCLUDED.address,
+        subscriber: window.EXCLUDED.subscriber || '',
+        note: window.EXCLUDED.note || 'keine Zustellung',
+        lat: window.EXCLUDED.lat,
+        lng: window.EXCLUDED.lng,
+      }];
+    }
     applyTravelModeUI(false);
     applyLanguageUI(false);
+    renderPickupBundleCounter();
+    rebuildExcludedMarkersAndBanner();
+  };
+
+  // --------------------------------------------------------------------------
+  // FEATURE A: PICKUP BUNDLE COUNTER (EXACT NEWSPAPERS NEEDED AT ABLADESTELLE)
+  // --------------------------------------------------------------------------
+  window.computePickupBundleSummary = function () {
+    const active = (window.BASE_STOPS || []).filter(
+      (s) => !(typeof isStopPausedToday === 'function' && isStopPausedToday(s))
+    );
+    const counts = {};
+    let totalCopies = 0;
+
+    for (const s of active) {
+      const prodStr = (s.prod || 'AZ DN').trim();
+      const parts = prodStr.split(/\s*\+\s*/).filter(Boolean);
+      if (parts.length > 1) {
+        parts.forEach((p) => {
+          counts[p] = (counts[p] || 0) + 1;
+          totalCopies += 1;
+        });
+      } else {
+        const c = Math.max(1, Number(s.count) || 1);
+        counts[prodStr] = (counts[prodStr] || 0) + c;
+        totalCopies += c;
+      }
+    }
+
+    const pausedCount = (window.BASE_STOPS || []).length - active.length;
+    return { counts, totalCopies, activeHouses: active.length, pausedCount };
+  };
+
+  window.renderPickupBundleCounter = function () {
+    const el = document.getElementById('pickupBundleBar');
+    if (!el) return;
+    const { counts, totalCopies, pausedCount } = computePickupBundleSummary();
+    const isDe = PRO3.lang === 'de';
+    const breakdown = Object.entries(counts)
+      .map(([prod, n]) => `${n}× ${prod}`)
+      .join(' + ');
+
+    const pausedTxt = pausedCount > 0
+      ? (isDe ? ` (${pausedCount} Urlaub)` : ` (خصم ${pausedCount} إجازة)`)
+      : '';
+
+    el.innerHTML = isDe
+      ? `<span>📦 <b>Abladestelle heute:</b> <span class="font-latin">${breakdown || '0'}</span> = <b>${totalCopies} Ztg.</b>${pausedTxt}</span>`
+      : `<span>📦 <b>المطلوب عند الاستلام:</b> <span class="font-latin">${breakdown || '0'}</span> = <b>${totalCopies} جريدة</b>${pausedTxt}</span>`;
+  };
+
+  window.checkPickupBundleProximity = function (lat, lng) {
+    if (PRO3.pickupAlertShown || !window.PICKUP || !window.PICKUP.lat) return;
+    const d = distMeters(lat, lng, window.PICKUP.lat, window.PICKUP.lng);
+    if (d <= 45) {
+      PRO3.pickupAlertShown = true;
+      const { counts, totalCopies } = computePickupBundleSummary();
+      const breakdown = Object.entries(counts).map(([p, n]) => `${n}× ${p}`).join(' + ');
+      const msg = PRO3.lang === 'de'
+        ? `📦 Abladestelle erreicht! Heute benötigt: ${breakdown} (${totalCopies} Zeitungen)`
+        : `📦 وصلت لنقطة الاستلام! العدد المطلوب اليوم: ${breakdown} (${totalCopies} جريدة)`;
+      showToast(msg, 5500);
+    }
+  };
+
+  // --------------------------------------------------------------------------
+  // FEATURE B: DYNAMIC EXCLUDED (KEINE ZUSTELLUNG) MAP PINS & TOP BANNER
+  // --------------------------------------------------------------------------
+  window.rebuildExcludedMarkersAndBanner = function () {
+    if (!window.map) return;
+
+    // Remove old dynamic excluded markers
+    PRO3.excludedMarkers.forEach((m) => { try { window.map.removeLayer(m); } catch (e) {} });
+    PRO3.excludedMarkers = [];
+
+    // Hide legacy single excludedMarker if present so there's no duplicate pin
+    if (window.legacyExcludedMarker) {
+      try { window.map.removeLayer(window.legacyExcludedMarker); } catch (e) {}
+      window.legacyExcludedMarker = null;
+    }
+
+    const isDe = PRO3.lang === 'de';
+
+    PRO3.excludedList.forEach((ex) => {
+      if (!ex.lat || !ex.lng) return;
+      const m = L.marker([ex.lat, ex.lng], {
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="gmaps-excluded-pill">🚫 ${ex.hnr || '!'}</div>`,
+          iconSize: [54, 24],
+          iconAnchor: [27, 12],
+        }),
+        zIndexOffset: 720,
+      })
+        .addTo(window.map)
+        .bindPopup(
+          `<div class="p-1"><div class="font-black text-red-500 text-sm">🚫 ${isDe ? 'Keine Zustellung!' : 'عنوان مستبعد — لا توزع هنا!'}</div><div class="font-latin text-xs font-black mt-1" dir="ltr">${ex.address || (ex.street + ' ' + ex.hnr)}</div>${ex.subscriber ? `<div class="font-latin text-xs mt-0.5" dir="ltr">👤 ${ex.subscriber}</div>` : ''}<div class="mt-1.5 text-xs bg-red-50 text-red-800 p-1.5 rounded-lg border border-red-200 font-bold">⛔ ${ex.note || 'keine Zustellung'}</div></div>`
+        );
+      PRO3.excludedMarkers.push(m);
+    });
+
+    const exBanner = document.getElementById('excludedBannerText');
+    if (exBanner) {
+      if (PRO3.excludedList.length === 0) {
+        exBanner.innerHTML = isDe ? '<span>✅ Keine ausgeschlossenen Adressen</span>' : '<span>✅ لا توجد عناوين مستبعدة</span>';
+      } else {
+        const prefix = isDe
+          ? `🚫 Keine Zustellung (${PRO3.excludedList.length}): `
+          : `🚫 مستبعد لا توزع (${PRO3.excludedList.length}): `;
+        const itemsTxt = PRO3.excludedList
+          .map((e) => `${e.address || (e.street + ' ' + e.hnr)}${e.subscriber ? ' (' + e.subscriber + ')' : ''}`)
+          .join(' • ');
+        exBanner.innerHTML = `<span>${prefix}</span><span class="font-latin font-black" dir="ltr">${itemsTxt}</span>`;
+      }
+    }
+  };
+
+  let excludedFocusIdx = 0;
+  window.focusExcludedAddressDynamic = function () {
+    if (!PRO3.excludedList.length || !window.map) return;
+    const idx = excludedFocusIdx % PRO3.excludedList.length;
+    excludedFocusIdx++;
+    const ex = PRO3.excludedList[idx];
+    if (typeof setMobileTab === 'function' && window.innerWidth < 768) setMobileTab('map');
+    setTimeout(() => {
+      window.map.flyTo([ex.lat, ex.lng], 18, { duration: 0.6 });
+      setTimeout(() => {
+        if (PRO3.excludedMarkers[idx]) PRO3.excludedMarkers[idx].openPopup();
+      }, 350);
+    }, 120);
   };
 
   // --------------------------------------------------------------------------
@@ -668,9 +815,33 @@
       );
 
       if (row.action === 'remove') {
+        let exLat = null, exLng = null;
         if (existingIdx !== -1) {
+          exLat = window.BASE_STOPS[existingIdx].lat;
+          exLng = window.BASE_STOPS[existingIdx].lng;
           window.BASE_STOPS.splice(existingIdx, 1);
           removed++;
+        } else {
+          const c = await geocodeDuerenAddress(street, hnr);
+          if (c) { exLat = c.lat; exLng = c.lng; }
+          removed++;
+        }
+        // Add to dynamic Excluded (keine Zustellung) list + map pin!
+        const alreadyEx = PRO3.excludedList.some(
+          (e) =>
+            (e.street || '').toLowerCase() === street.toLowerCase() &&
+            (e.hnr || '').toLowerCase() === hnr.toLowerCase()
+        );
+        if (!alreadyEx && exLat && exLng) {
+          PRO3.excludedList.push({
+            street,
+            hnr,
+            address: `${street} ${hnr}, 52353 Düren`,
+            subscriber: row.subscriber || '',
+            note: row.note || 'keine Zustellung (من ورقة اليوم)',
+            lat: exLat,
+            lng: exLng,
+          });
         }
       } else if (row.action === 'pause') {
         if (existingIdx !== -1) {
@@ -680,6 +851,14 @@
           paused++;
         }
       } else {
+        // If this address was previously excluded, remove it from excludedList!
+        PRO3.excludedList = PRO3.excludedList.filter(
+          (e) =>
+            !(
+              (e.street || '').toLowerCase() === street.toLowerCase() &&
+              (e.hnr || '').toLowerCase() === hnr.toLowerCase()
+            )
+        );
         // Add new subscriber (or update existing)
         if (existingIdx !== -1) {
           window.BASE_STOPS[existingIdx].subscriber = row.subscriber || window.BASE_STOPS[existingIdx].subscriber;
@@ -712,7 +891,10 @@
     }
 
     localStorage.setItem('dueren_pro_custom_stops_v1', JSON.stringify(window.BASE_STOPS));
+    try { localStorage.setItem(K3.EXCLUDED_LIST, JSON.stringify(PRO3.excludedList)); } catch (e) {}
     if (typeof window.rebuildAllBaseMarkers === 'function') window.rebuildAllBaseMarkers();
+    if (typeof window.rebuildExcludedMarkersAndBanner === 'function') rebuildExcludedMarkersAndBanner();
+    if (typeof window.renderPickupBundleCounter === 'function') renderPickupBundleCounter();
     if (typeof window.rebuildMarkersAndUI === 'function') rebuildMarkersAndUI();
 
     PRO3.sheetRows = [];
