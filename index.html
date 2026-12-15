@@ -31,10 +31,10 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <script src="./encrypted-data.js?v=15"></script>
-  <script src="./pro-features.js?v=15"></script>
-  <script src="./pro-suite-v2.js?v=15"></script>
-  <script src="./pro-suite-v3.js?v=15"></script>
+  <script src="./encrypted-data.js?v=16"></script>
+  <script src="./pro-features.js?v=16"></script>
+  <script src="./pro-suite-v2.js?v=16"></script>
+  <script src="./pro-suite-v3.js?v=16"></script>
 
   <style>
     :root {
@@ -616,6 +616,17 @@
 
         <button
           type="button"
+          id="bigMapPill"
+          onclick="toggleMinimizeList()"
+          class="shrink-0 bg-emerald-700 text-white border border-emerald-900 rounded-full px-3 py-1.5 text-xs font-black shadow-md flex items-center gap-1 transition active:scale-95"
+          title="تنزيل القائمة وتكبير الخريطة بالكامل"
+        >
+          <span>🗺️</span>
+          <span id="bigMapPillText">تكبير الخريطة</span>
+        </button>
+
+        <button
+          type="button"
           onclick="openResetModal()"
           class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
         >
@@ -727,8 +738,17 @@
       <div class="px-3 py-2 border-b space-y-2 shrink-0" style="border-color: var(--border);">
         <div class="flex items-center justify-between gap-2 text-xs font-extrabold">
           <span id="progressSummary">0 / 32 جريدة أساسية (0%)</span>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1.5">
             <span id="lettersSummary" class="text-[#d93025]">0 جوابات مؤقتة</span>
+            <button
+              type="button"
+              id="minimizeListBtn"
+              onclick="toggleMinimizeList()"
+              class="px-2 py-0.5 rounded-lg text-[11px] bg-emerald-50 text-[#137333] border border-emerald-300 font-black"
+              title="تنزيل القائمة وتكبير الخريطة"
+            >
+              ⬇️ تنزيل
+            </button>
             <button
               type="button"
               id="expandSheetBtn"
@@ -796,6 +816,17 @@
       <!-- Cards Checklist -->
       <div id="cardsList" class="flex-1 overflow-y-auto p-2.5 space-y-2 pb-10"></div>
     </aside>
+
+    <!-- Floating Restore-List Handle when List is Minimized (Big Map Mode) -->
+    <button
+      type="button"
+      id="restoreListBar"
+      onclick="toggleMinimizeList()"
+      class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[1250] bg-white hover:bg-slate-50 active:scale-95 text-slate-900 border-2 border-[#137333] rounded-full px-5 py-2.5 text-xs font-black shadow-2xl items-center gap-2 transition"
+    >
+      <span>⬆️</span>
+      <span id="restoreListBarText">إظهار القائمة</span>
+    </button>
   </div>
 
   <!-- =========================================================
@@ -1453,6 +1484,7 @@
     let searchQuery = '';
     window.currentLayerIdx = 0;
     let isSheetExpanded = false;
+    let isListMinimized = false;
 
     window.userPos = null;
     let autoFollowGps = true;
@@ -1531,6 +1563,7 @@
           proximityAlertsEnabled,
           currentFilter,
           isSheetExpanded,
+          isListMinimized,
           gpsEnabled: gpsWatchId !== null,
         }, partial);
         localStorage.setItem(UI_PREFS_KEY, JSON.stringify(cur));
@@ -1563,7 +1596,9 @@
           const btn = document.querySelector(`.filter-chip[onclick*="'${p.currentFilter}'"]`);
           if (btn) setFilter(p.currentFilter, btn);
         }
-        if (p.isSheetExpanded && !isSheetExpanded) {
+        if (p.isListMinimized && !isListMinimized) {
+          toggleMinimizeList();
+        } else if (p.isSheetExpanded && !isSheetExpanded) {
           toggleSheetHeight();
         }
         if (p.mapCenter && typeof p.mapZoom === 'number') {
@@ -2251,6 +2286,36 @@
       document.getElementById('searchInput').value = '';
       document.getElementById('clearSearchBtn').classList.add('hidden');
       renderList();
+    }
+
+    function toggleMinimizeList() {
+      const mapWrap = document.getElementById('mapWrap');
+      const drawer = document.getElementById('drawerPane');
+      const restoreBar = document.getElementById('restoreListBar');
+      const pillTxt = document.getElementById('bigMapPillText');
+      isListMinimized = !isListMinimized;
+
+      if (isListMinimized) {
+        drawer.classList.add('hidden');
+        mapWrap.classList.remove('h-[52%]', 'h-[28%]');
+        mapWrap.classList.add('h-full');
+        if (restoreBar) {
+          restoreBar.classList.remove('hidden');
+          restoreBar.classList.add('flex');
+        }
+        if (pillTxt) pillTxt.textContent = 'إظهار القائمة';
+      } else {
+        drawer.classList.remove('hidden');
+        mapWrap.classList.remove('h-full');
+        mapWrap.classList.add(isSheetExpanded ? 'h-[28%]' : 'h-[52%]');
+        if (restoreBar) {
+          restoreBar.classList.add('hidden');
+          restoreBar.classList.remove('flex');
+        }
+        if (pillTxt) pillTxt.textContent = 'تكبير الخريطة';
+      }
+      setTimeout(() => map.invalidateSize(), 260);
+      saveUiPrefs();
     }
 
     function toggleSheetHeight() {
