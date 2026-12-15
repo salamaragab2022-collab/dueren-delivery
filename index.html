@@ -31,11 +31,11 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <script src="./encrypted-data.js?v=23"></script>
-  <script src="./pro-features.js?v=23"></script>
-  <script src="./pro-suite-v2.js?v=23"></script>
-  <script src="./pro-suite-v3.js?v=23"></script>
-  <script src="./pro-field-pack.js?v=23"></script>
+  <script src="./encrypted-data.js?v=24"></script>
+  <script src="./pro-features.js?v=24"></script>
+  <script src="./pro-suite-v2.js?v=24"></script>
+  <script src="./pro-suite-v3.js?v=24"></script>
+  <script src="./pro-field-pack.js?v=24"></script>
 
   <style>
     :root {
@@ -1688,6 +1688,8 @@
     let userMarker = null;
     let userAccCircle = null;
     let nextConnectorLine = null;
+    let nextConnectorCasing = null;
+    let lastSnappedLegKey = '';
     let simMode = false;
     window.currentNavTarget = null;
     let activeStream = null;
@@ -1983,50 +1985,8 @@
         .bindPopup(`<div class="p-1"><div class="font-black text-red-600 text-sm">🚫 ${EXCLUDED.name}</div><div class="font-latin text-xs font-black mt-1" dir="ltr">${EXCLUDED.address}</div><div class="font-latin text-xs mt-0.5" dir="ltr">👤 ${EXCLUDED.subscriber}</div><div class="mt-1.5 text-xs bg-red-50 text-red-800 p-1.5 rounded-lg border border-red-200 font-bold">⛔ ${EXCLUDED.note}</div></div>`);
       window.legacyExcludedMarker = excludedMarker;
 
-      // Street-Snapped Google Blue Route (#4285F4) via OSRM Walking API + Local Cache
-      let initialRouteCoords = [
-        [HOME.lat, HOME.lng],
-        ...BASE_STOPS.map((s) => [s.lat, s.lng]),
-        [HOME.lat, HOME.lng],
-      ];
-      try {
-        const cachedRoute = JSON.parse(localStorage.getItem(OSRM_ROUTE_KEY) || 'null');
-        if (Array.isArray(cachedRoute) && cachedRoute.length > 35) {
-          initialRouteCoords = cachedRoute;
-        }
-      } catch (e) {}
-
-      routeCasing = L.polyline(initialRouteCoords, {
-        color: '#174ea6',
-        weight: 7,
-        opacity: 0.72,
-        lineCap: 'round',
-        lineJoin: 'round',
-      }).addTo(map);
-
-      routePolyline = L.polyline(initialRouteCoords, {
-        color: '#4285F4',
-        weight: 4.5,
-        opacity: 0.92,
-        lineCap: 'round',
-        lineJoin: 'round',
-      }).addTo(map);
-      window.routeLine = routePolyline;
-
-      (async function snapRouteToStreets() {
-        try {
-          const waypoints = [HOME, ...BASE_STOPS, HOME].map((p) => `${p.lng},${p.lat}`).join(';');
-          const res = await fetch(`https://router.project-osrm.org/route/v1/foot/${waypoints}?overview=full&geometries=geojson`);
-          if (!res.ok) return;
-          const d = await res.json();
-          if (d.routes && d.routes[0] && d.routes[0].geometry) {
-            const snapped = d.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]);
-            routeCasing.setLatLngs(snapped);
-            routePolyline.setLatLngs(snapped);
-            try { localStorage.setItem(OSRM_ROUTE_KEY, JSON.stringify(snapped)); } catch (e) {}
-          }
-        } catch (e) {}
-      })();
+      // Clean map: NO full-neighborhood blue loop; only a single blue route line to the next target!
+      window.routeLine = null;
 
       window.rebuildAllBaseMarkers();
       restoreUiPrefs();
@@ -2324,6 +2284,10 @@
           map.removeLayer(nextConnectorLine);
           nextConnectorLine = null;
         }
+        if (nextConnectorCasing) {
+          map.removeLayer(nextConnectorCasing);
+          nextConnectorCasing = null;
+        }
         return null;
       }
 
@@ -2414,22 +2378,51 @@
         }
       }
 
-      // Green Dashed Guidance Line from User Location to Target
-      if (userPos) {
-        if (!nextConnectorLine) {
-          nextConnectorLine = L.polyline(
-            [
-              [userPos.lat, userPos.lng],
-              [target.lat, target.lng],
-            ],
-            { color: '#1e8e3e', weight: 5, dashArray: '8, 8', opacity: 0.95 }
-          ).addTo(map);
-        } else {
-          nextConnectorLine.setLatLngs([
-            [userPos.lat, userPos.lng],
-            [target.lat, target.lng],
-          ]);
-        }
+      // Single Clean Google-Maps Blue Route Line ONLY to the Next Target Address
+      const startPt = userPos ? [userPos.lat, userPos.lng] : [HOME.lat, HOME.lng];
+      const endPt = [target.lat, target.lng];
+      const fallbackPts = [startPt, endPt];
+
+      if (!nextConnectorCasing) {
+        nextConnectorCasing = L.polyline(fallbackPts, {
+          color: '#0d47a1',
+          weight: 9,
+          opacity: 0.85,
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(map);
+      } else {
+        nextConnectorCasing.setLatLngs(fallbackPts);
+      }
+
+      if (!nextConnectorLine) {
+        nextConnectorLine = L.polyline(fallbackPts, {
+          color: '#4285F4',
+          weight: 5.5,
+          opacity: 1,
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(map);
+      } else {
+        nextConnectorLine.setLatLngs(fallbackPts);
+      }
+
+      // Street-snap this single leg via OSRM so the blue line follows real roads to the next house
+      const legKey = `${startPt[0].toFixed(4)},${startPt[1].toFixed(4)}->${target.uid}`;
+      if (legKey !== lastSnappedLegKey) {
+        lastSnappedLegKey = legKey;
+        const profile = (typeof getActiveTravelMode === 'function' ? getActiveTravelMode().osrm : 'foot') || 'foot';
+        fetch(`https://router.project-osrm.org/route/v1/${profile}/${startPt[1]},${startPt[0]};${endPt[1]},${endPt[0]}?overview=full&geometries=geojson`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (lastSnappedLegKey !== legKey) return;
+            if (d && d.routes && d.routes[0] && d.routes[0].geometry) {
+              const pts = d.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+              if (nextConnectorCasing) nextConnectorCasing.setLatLngs(pts);
+              if (nextConnectorLine) nextConnectorLine.setLatLngs(pts);
+            }
+          })
+          .catch(() => {});
       }
 
       if (typeof updateNextAndHudExtras === 'function') {
