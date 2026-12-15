@@ -26,7 +26,7 @@
     unlocked: false,
     settings: {
       voiceEnabled: false,
-      compassEnabled: false,
+      compassEnabled: true,
       wakeLockEnabled: false,
       gloveMode: false,
       autoCheckin5m: false,
@@ -56,6 +56,11 @@
     try {
       const s = JSON.parse(localStorage.getItem(K.SETTINGS) || '{}');
       Object.assign(PRO.settings, s);
+      if (!localStorage.getItem('dueren_v21_auto_compass_gps')) {
+        PRO.settings.compassEnabled = true;
+        saveProSettings();
+        localStorage.setItem('dueren_v21_auto_compass_gps', '1');
+      }
       PRO.mailboxPhotos = JSON.parse(localStorage.getItem(K.MAILBOX_PHOTOS) || '{}');
       PRO.issues = JSON.parse(localStorage.getItem(K.ISSUES) || '[]');
       const sh = JSON.parse(localStorage.getItem(K.SHIFT_STATE) || 'null');
@@ -222,9 +227,23 @@
     // Apply saved pro UI settings & re-bind persisted sensors
     applyProSettingsUI();
     if (PRO.settings.compassEnabled) {
-      window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
-      window.addEventListener('deviceorientation', handleDeviceOrientation, true);
-      startCompassLoop();
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        // iOS Safari requires a first tap gesture to grant compass permission
+        window.addEventListener('pointerdown', async () => {
+          try {
+            const perm = await DeviceOrientationEvent.requestPermission();
+            if (perm === 'granted') {
+              window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+              window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+              startCompassLoop();
+            }
+          } catch (e) {}
+        }, { once: true });
+      } else {
+        window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+        window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+        startCompassLoop();
+      }
     }
     if (PRO.settings.wakeLockEnabled) {
       requestWakeLock();
