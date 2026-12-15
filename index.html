@@ -31,11 +31,11 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <script src="./encrypted-data.js?v=25"></script>
-  <script src="./pro-features.js?v=25"></script>
-  <script src="./pro-suite-v2.js?v=25"></script>
-  <script src="./pro-suite-v3.js?v=25"></script>
-  <script src="./pro-field-pack.js?v=25"></script>
+  <script src="./encrypted-data.js?v=26"></script>
+  <script src="./pro-features.js?v=26"></script>
+  <script src="./pro-suite-v2.js?v=26"></script>
+  <script src="./pro-suite-v3.js?v=26"></script>
+  <script src="./pro-field-pack.js?v=26"></script>
 
   <style>
     :root {
@@ -2786,14 +2786,24 @@
         userMarker.setLatLng([lat, lng]);
         userAccCircle.setLatLng([lat, lng]).setRadius(Math.min(acc, 60));
       }
+      const nowTs = Date.now();
       if (autoFollowGps && gpsWatchId !== null) {
-        map.panTo([lat, lng], { animate: true, duration: 0.45 });
+        map.panTo([lat, lng], { animate: true, duration: 0.4 });
       }
       checkSpecialStopProximity(lat, lng);
       if (typeof checkPickupBundleProximity === 'function') checkPickupBundleProximity(lat, lng);
       if (typeof checkExcludedProximityAlarm === 'function') checkExcludedProximityAlarm(lat, lng);
       if (typeof recordBreadcrumbPoint === 'function') recordBreadcrumbPoint(lat, lng);
-      rebuildMarkersAndUI();
+
+      // Throttle heavy DOM/list rebuilds during GPS ticks so button taps NEVER get swallowed!
+      if (nowTs - (window._lastGpsNavTs || 0) >= 2000) {
+        window._lastGpsNavTs = nowTs;
+        updateTopNavCard();
+      }
+      if (nowTs - (window._lastGpsListTs || 0) >= 6000) {
+        window._lastGpsListTs = nowTs;
+        renderList();
+      }
       if (typeof onProLocationUpdate === 'function') onProLocationUpdate(lat, lng, heading);
     }
 
