@@ -1,6 +1,6 @@
-const APP_CACHE = 'dueren-zu01055-app-v14';
-const TILE_CACHE = 'dueren-zu01055-tiles-v14';
-const RUNTIME_CACHE = 'dueren-zu01055-runtime-v14';
+const APP_CACHE = 'dueren-zu01055-app-v15';
+const TILE_CACHE = 'dueren-zu01055-tiles-v15';
+const RUNTIME_CACHE = 'dueren-zu01055-runtime-v15';
 const MAX_TILES = 600;
 
 const CORE_ASSETS = [
@@ -13,6 +13,7 @@ const CORE_ASSETS = [
   './pro-suite-v3.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './vendor/tailwindcss.min.js',
   './vendor/leaflet.css',
   './vendor/leaflet.js',
   './vendor/tesseract.min.js',
