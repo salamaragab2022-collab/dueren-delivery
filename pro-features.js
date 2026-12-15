@@ -236,6 +236,7 @@
     startShiftTicker();
     if (typeof window.initProSuiteV2 === 'function') window.initProSuiteV2();
     if (typeof window.initProSuiteV3 === 'function') window.initProSuiteV3();
+    if (typeof window.initFieldPack === 'function') window.initFieldPack();
     if (typeof window.attachSwipeHandlers === 'function') window.attachSwipeHandlers();
   }
 
@@ -859,6 +860,8 @@
       document.getElementById('subCountIn').value = s.count || 1;
       document.getElementById('subStageIn').value = s.stage || 1;
       document.getElementById('subNoteIn').value = s.note || '';
+      if (document.getElementById('subSideIn')) document.getElementById('subSideIn').value = s.side || '';
+      if (document.getElementById('subMailboxTypeIn')) document.getElementById('subMailboxTypeIn').value = s.mailboxType || '';
       document.getElementById('subPauseFromIn').value = s.pauseFrom || '';
       document.getElementById('subPauseUntilIn').value = s.pauseUntil || '';
       delBtn.classList.remove('hidden');
@@ -896,6 +899,8 @@
     const count = Math.max(1, parseInt(document.getElementById('subCountIn').value, 10) || 1);
     const stage = parseInt(document.getElementById('subStageIn').value, 10) || 1;
     const note = document.getElementById('subNoteIn').value.trim();
+    const side = document.getElementById('subSideIn')?.value || '';
+    const mailboxType = document.getElementById('subMailboxTypeIn')?.value || '';
     const pauseFrom = document.getElementById('subPauseFromIn').value || '';
     const pauseUntil = document.getElementById('subPauseUntilIn').value || '';
 
@@ -920,7 +925,7 @@
           }
           window.BASE_STOPS[idx] = {
             ...old,
-            subscriber, street, hnr, prod, count, stage, note,
+            subscriber, street, hnr, prod, count, stage, note, side, mailboxType,
             special: note.length > 0 || count > 1,
             pauseFrom, pauseUntil, lat, lng,
           };
@@ -936,7 +941,7 @@
         const nextId = window.BASE_STOPS.reduce((m, x) => Math.max(m, x.id), 0) + 1;
         window.BASE_STOPS.push({
           id: nextId,
-          stage, street, hnr, subscriber, prod, count, note,
+          stage, street, hnr, subscriber, prod, count, note, side, mailboxType,
           special: note.length > 0 || count > 1,
           pauseFrom, pauseUntil,
           lat: coords.lat,
