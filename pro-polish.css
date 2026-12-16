@@ -1,0 +1,148 @@
+/* ============================================================================
+ * DÜREN DELIVERY PRO — BUILDABLE GOOGLE MAPS PRO DARK + EMERALD POLISH (v29)
+ * Pure CSS polish: Keeps OpenStreetMap house numbers, all 58 features & layout!
+ * ============================================================================ */
+
+body.dark-ui {
+  --bg: #0b1120;
+  --surface: #0f172a;
+  --surface-2: #182234;
+  --border: rgba(148, 163, 184, 0.2);
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+}
+
+/* Crisp Dark-Mode OpenStreetMap: House numbers & street names stay razor-sharp */
+body.dark-ui .leaflet-tile-pane {
+  filter: invert(96%) hue-rotate(180deg) brightness(95%) contrast(96%) saturate(1.12);
+}
+
+/* 1. Sleek Emerald Top Navigation Header */
+#navHeader {
+  background: linear-gradient(135deg, #0d6e3a 0%, #10b981 100%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 22px rgba(5, 150, 105, 0.32) !important;
+}
+
+#navBox {
+  border-radius: 14px !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.22) !important;
+}
+
+/* 2. Wide One-Tap Shift Delivery Bar */
+#wideShiftDeliverBar {
+  background: linear-gradient(135deg, #0b2619 0%, #0f3a26 100%) !important;
+  border-bottom-color: #10b981 !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* 3. Frosted Glass Map Action Pills (Zero harsh white boxes in dark mode) */
+body.dark-ui #topMapToolbar button {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+body.dark-ui #topMapToolbar button.bg-white {
+  background: rgba(15, 23, 42, 0.84) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+}
+
+body.dark-ui #mapWrap .bottom-4.left-3 button.bg-white {
+  background: rgba(15, 23, 42, 0.88) !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
+  backdrop-filter: blur(10px);
+}
+
+/* 4. Refined Dark Drawer, Excluded Banner, Bag Counter & Shift Bar */
+body.dark-ui #drawerPane {
+  background: linear-gradient(180deg, #0f172a 0%, #0b1120 100%) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 767px) {
+  body.dark-ui #drawerPane {
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+  }
+}
+
+body.dark-ui #drawerPane > div.bg-red-50 {
+  background: rgba(127, 29, 29, 0.42) !important;
+  border-color: rgba(239, 68, 68, 0.35) !important;
+  color: #fecaca !important;
+}
+
+body.dark-ui #pickupBundleBar {
+  background: rgba(120, 53, 15, 0.36) !important;
+  color: #fde68a !important;
+  border-color: rgba(245, 158, 11, 0.25) !important;
+}
+
+body.dark-ui #shiftLiveBar {
+  background: rgba(24, 34, 52, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.16) !important;
+}
+
+body.dark-ui #shiftEtaVal {
+  color: #34d399 !important;
+}
+
+/* Glowing Emerald-to-Blue Progress Bar */
+#progFill {
+  background: linear-gradient(90deg, #10b981, #3b82f6) !important;
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.45);
+}
+
+/* 5. Clean Elevated Delivery Cards */
+body.dark-ui #cardsList > div {
+  background: rgba(24, 34, 52, 0.92) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.25) !important;
+}
+
+body.dark-ui #cardsList > div:hover {
+  border-color: rgba(16, 185, 129, 0.45) !important;
+}
+
+body.dark-ui #cardsList button.bg-slate-100 {
+  background: rgba(30, 41, 59, 0.95) !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.3) !important;
+}
+
+body.dark-ui #cardsList button.bg-slate-100:hover {
+  background: #10b981 !important;
+  color: #052e16 !important;
+}
+
+/* 6. Floating Restore List Pill (Big Map Mode) */
+body.dark-ui #restoreListBar {
+  background: rgba(15, 23, 42, 0.92) !important;
+  color: #f8fafc !important;
+  border-color: #10b981 !important;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+}
+
+/* 7. Lock Screen Glass Polish */
+#lockScreen {
+  background: radial-gradient(circle at 80% 15%, rgba(16, 185, 129, 0.28), transparent 45%),
+              #090f1a !important;
+}
+
+#lockScreen form {
+  background: rgba(15, 23, 42, 0.9) !important;
+  border: 1px solid rgba(16, 185, 129, 0.3) !important;
+  color: #f8fafc !important;
+}
+
+#lockScreen h1 { color: #ffffff !important; }
+#lockScreen p, #lockScreen label { color: #94a3b8 !important; }
+#lockPassInput {
+  background: #1e293b !important;
+  border-color: rgba(148, 163, 184, 0.32) !important;
+  color: #ffffff !important;
+}
