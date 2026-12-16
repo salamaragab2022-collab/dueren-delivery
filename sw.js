@@ -1,12 +1,13 @@
-const APP_CACHE = 'dueren-zu01055-app-v28';
-const TILE_CACHE = 'dueren-zu01055-tiles-v28';
-const RUNTIME_CACHE = 'dueren-zu01055-runtime-v28';
+const APP_CACHE = 'dueren-zu01055-app-v29';
+const TILE_CACHE = 'dueren-zu01055-tiles-v29';
+const RUNTIME_CACHE = 'dueren-zu01055-runtime-v29';
 const MAX_TILES = 600;
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './pro-polish.css',
   './encrypted-data.js',
   './pro-features.js',
   './pro-suite-v2.js',
