@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=31" />
-  <script src="./encrypted-data.js?v=31"></script>
-  <script src="./pro-features.js?v=31"></script>
-  <script src="./pro-suite-v2.js?v=31"></script>
-  <script src="./pro-suite-v3.js?v=31"></script>
-  <script src="./pro-field-pack.js?v=31"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=32" />
+  <script src="./encrypted-data.js?v=32"></script>
+  <script src="./pro-features.js?v=32"></script>
+  <script src="./pro-suite-v2.js?v=32"></script>
+  <script src="./pro-suite-v3.js?v=32"></script>
+  <script src="./pro-field-pack.js?v=32"></script>
 
   <style>
     :root {
@@ -1919,18 +1919,19 @@
     window.letterMarkers = letterMarkers;
 
     function createTeardropIcon(hnrLabel, seqBadge, fillColor, isDone, isSpecial, isTarget) {
-      const stroke = isDone ? '#0b8043' : '#ffffff';
-      const fill = isDone ? '#1e8e3e' : fillColor;
+      const stroke = isDone ? '#a7f3d0' : '#ffffff';
+      const fill = isDone ? '#16a34a' : fillColor;
+      const badgeTxt = isDone ? '✓' : seqBadge;
       const warnDot = isSpecial && !isDone ? `<span class="gmaps-pin-note-dot">!</span>` : '';
       return L.divIcon({
         className: '',
         html: `
-          <div class="gmaps-pin-wrap ${isTarget && !isDone ? 'is-target' : ''}">
+          <div class="gmaps-pin-wrap ${isTarget && !isDone ? 'is-target' : ''}" style="${isDone ? 'opacity: 0.78;' : ''}">
             <svg width="40" height="50" viewBox="0 0 42 52" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 3px 6px rgba(0,0,0,0.42));">
               <path d="M21 1C10.5066 1 2 9.50659 2 20C2 32.8 21 50 21 50C21 50 40 32.8 40 20C40 9.50659 31.4934 1 21 1Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
             </svg>
             <span class="gmaps-pin-hnr">${hnrLabel}</span>
-            <span class="gmaps-pin-seq">${seqBadge}</span>
+            <span class="gmaps-pin-seq" style="${isDone ? 'background:#052e16;color:#4ade80;' : ''}">${badgeTxt}</span>
             ${warnDot}
           </div>
         `,
