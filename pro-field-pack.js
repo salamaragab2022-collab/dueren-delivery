@@ -404,18 +404,17 @@
   // #29: INSTANT OFFLINE MATCH LETTER TO EXISTING SUBSCRIBER
   // --------------------------------------------------------------------------
   window.matchExistingSubscriberOffline = function (street, hnr, name) {
-    const st = (street || '').toLowerCase();
-    const hn = (hnr || '').toLowerCase();
-    const nm = (name || '').toLowerCase();
+    const normSt = (v) => (v || '').toLowerCase().replace(/str\.?$/i, 'straße').replace(/strasse$/i, 'straße').replace(/[^a-zäöüß]/g, '');
+    const normHn = (v) => (v || '').toLowerCase().replace(/\s+/g, '');
+    const st = normSt(street);
+    const hn = normHn(hnr);
+    if (!st || !hn) return null;
+    // STRICT: Only match an existing stop if BOTH street AND exact house number match!
+    // Never match by name alone (e.g. "Hans" or "Karl" would jump to a completely different house!)
     const exact = (window.BASE_STOPS || []).find(
-      (s) => s.street.toLowerCase() === st && s.hnr.toLowerCase() === hn
+      (s) => normSt(s.street) === st && normHn(s.hnr) === hn
     );
-    if (exact) return { lat: exact.lat, lng: exact.lng, matched: true };
-    if (nm.length >= 4 && nm !== 'مستلم جواب') {
-      const surname = nm.split(/[,\s]+/)[0];
-      const byName = (window.BASE_STOPS || []).find((s) => s.subscriber.toLowerCase().includes(surname));
-      if (byName) return { lat: byName.lat, lng: byName.lng, matched: true };
-    }
+    if (exact) return { lat: exact.lat, lng: exact.lng, matched: true, exact: true };
     return null;
   };
 
