@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=29" />
-  <script src="./encrypted-data.js?v=29"></script>
-  <script src="./pro-features.js?v=29"></script>
-  <script src="./pro-suite-v2.js?v=29"></script>
-  <script src="./pro-suite-v3.js?v=29"></script>
-  <script src="./pro-field-pack.js?v=29"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=30" />
+  <script src="./encrypted-data.js?v=30"></script>
+  <script src="./pro-features.js?v=30"></script>
+  <script src="./pro-suite-v2.js?v=30"></script>
+  <script src="./pro-suite-v3.js?v=30"></script>
+  <script src="./pro-field-pack.js?v=30"></script>
 
   <style>
     :root {
@@ -1686,6 +1686,8 @@
 
     window.userPos = null;
     let autoFollowGps = true;
+    let hasInitialGpsZoom = false;
+    let autoFollowResumeTimer = null;
     let gpsWatchId = null;
     let userMarker = null;
     let userAccCircle = null;
@@ -1922,10 +1924,28 @@
     }
 
     map.on('dragstart', () => {
+      if (autoFollowResumeTimer) {
+        clearTimeout(autoFollowResumeTimer);
+        autoFollowResumeTimer = null;
+      }
       if (gpsWatchId !== null && autoFollowGps) {
         autoFollowGps = false;
         const fab = document.getElementById('recenterFab');
         if (fab) fab.className = 'w-12 h-12 rounded-full bg-amber-100 text-amber-900 border-2 border-amber-400 shadow-xl flex items-center justify-center text-xl active:scale-95 transition';
+      }
+    });
+
+    map.on('dragend', () => {
+      if (gpsWatchId !== null && !autoFollowGps) {
+        if (autoFollowResumeTimer) clearTimeout(autoFollowResumeTimer);
+        autoFollowResumeTimer = setTimeout(() => {
+          autoFollowGps = true;
+          const fab = document.getElementById('recenterFab');
+          if (fab) fab.className = 'w-12 h-12 rounded-full bg-[#1a73e8] text-white border-2 border-white shadow-xl flex items-center justify-center text-xl active:scale-95 transition';
+          if (userPos) {
+            map.panTo([userPos.lat, userPos.lng], { animate: true, duration: 0.6 });
+          }
+        }, 8000);
       }
     });
 
@@ -2804,8 +2824,13 @@
         userAccCircle.setLatLng([lat, lng]).setRadius(Math.min(acc, 60));
       }
       const nowTs = Date.now();
-      if (autoFollowGps && gpsWatchId !== null) {
-        map.panTo([lat, lng], { animate: true, duration: 0.4 });
+      if (autoFollowGps && (gpsWatchId !== null || simMode)) {
+        if (!hasInitialGpsZoom && gpsWatchId !== null) {
+          hasInitialGpsZoom = true;
+          map.setView([lat, lng], Math.max(18, map.getZoom()), { animate: true });
+        } else {
+          map.panTo([lat, lng], { animate: true, duration: 0.45, easeLinearity: 0.35 });
+        }
       }
       checkSpecialStopProximity(lat, lng);
       if (typeof checkPickupBundleProximity === 'function') checkPickupBundleProximity(lat, lng);
@@ -2862,11 +2887,15 @@
           fab.className = 'w-12 h-12 rounded-full bg-white text-[#1a73e8] border border-slate-300 shadow-xl flex items-center justify-center text-xl active:scale-95 transition';
           showToast('⚠️ تعذر الوصول للـ GPS — تأكد من فتح التطبيق عبر HTTPS وتفعيل صلاحية الموقع.', 4200);
         },
-        { enableHighAccuracy: true, maximumAge: 2500, timeout: 10000 }
+        { enableHighAccuracy: true, maximumAge: 1000, timeout: 10000 }
       );
     }
 
     function recenterGPS() {
+      if (autoFollowResumeTimer) {
+        clearTimeout(autoFollowResumeTimer);
+        autoFollowResumeTimer = null;
+      }
       autoFollowGps = true;
       const fab = document.getElementById('recenterFab');
       if (fab && gpsWatchId !== null) {
