@@ -23,7 +23,7 @@
       breadcrumbEnabled: true,
       autoReroute: true,
       autoDawnTheme: false,
-      hideDonePins: true,
+      hideDonePins: false,
       pinSize: 'normal', // 'normal' | 'large' | 'xlarge'
     },
     breadcrumbPts: [],
@@ -42,12 +42,12 @@
     try {
       const s = JSON.parse(localStorage.getItem(KF.SETTINGS) || '{}');
       Object.assign(FP.settings, s);
-      // One-time v19 upgrade: enforce requested defaults (Dark Mode + Auto-Reroute + Hide Done Pins)
-      if (!localStorage.getItem('dueren_v19_defaults_applied')) {
+      // One-time v32 upgrade: keep delivered pins visible in solid green ✓ (do not hide them)
+      if (!localStorage.getItem('dueren_v32_green_done_pins')) {
         FP.settings.autoReroute = true;
-        FP.settings.hideDonePins = true;
+        FP.settings.hideDonePins = false;
         saveFPSettings();
-        localStorage.setItem('dueren_v19_defaults_applied', '1');
+        localStorage.setItem('dueren_v32_green_done_pins', '1');
       }
       const today = new Date().toISOString().slice(0, 10);
       const bc = JSON.parse(localStorage.getItem(KF.BREADCRUMB) || 'null');
