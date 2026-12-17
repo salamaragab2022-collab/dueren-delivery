@@ -17,11 +17,25 @@ body.dark-ui .leaflet-tile-pane {
   filter: invert(96%) hue-rotate(180deg) brightness(95%) contrast(96%) saturate(1.12);
 }
 
-/* 1. Sleek Emerald Top Navigation Header */
+/* iOS / iPhone Native-Grade PWA Safe-Area & Instant Touch Support */
+html, body {
+  touch-action: manipulation;
+  -webkit-overflow-scrolling: touch;
+}
+
 #navHeader {
+  padding-top: max(10px, env(safe-area-inset-top)) !important;
   background: linear-gradient(135deg, #0d6e3a 0%, #10b981 100%) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 6px 22px rgba(5, 150, 105, 0.32) !important;
+}
+
+#cardsList {
+  padding-bottom: max(40px, calc(env(safe-area-inset-bottom) + 24px)) !important;
+}
+
+#restoreListBar {
+  bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px)) !important;
 }
 
 #navBox {
