@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=38" />
-  <script src="./encrypted-data.js?v=38"></script>
-  <script src="./pro-features.js?v=38"></script>
-  <script src="./pro-suite-v2.js?v=38"></script>
-  <script src="./pro-suite-v3.js?v=38"></script>
-  <script src="./pro-field-pack.js?v=38"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=39" />
+  <script src="./encrypted-data.js?v=39"></script>
+  <script src="./pro-features.js?v=39"></script>
+  <script src="./pro-suite-v2.js?v=39"></script>
+  <script src="./pro-suite-v3.js?v=39"></script>
+  <script src="./pro-field-pack.js?v=39"></script>
 
   <style>
     :root {
@@ -554,11 +554,11 @@
         <span id="compassDegText" class="relative z-10 font-latin text-[10px] font-black text-white leading-none">0° N</span>
       </button>
 
-      <!-- Floating Camera Scanner Pill on Map Bottom-Right -->
+      <!-- Floating Camera Scanner Pill on Map Bottom-Right (Clear above Leaflet +/- Zoom controls) -->
       <button
         type="button"
         onclick="openScannerModal()"
-        class="absolute bottom-4 right-3 z-[900] bg-[#d93025] hover:bg-red-700 active:scale-95 text-white border-2 border-white rounded-full px-4 py-2.5 text-xs sm:text-sm font-black shadow-xl flex items-center gap-1.5 transition"
+        class="absolute bottom-24 right-3 z-[900] bg-[#d93025] hover:bg-red-700 active:scale-95 text-white border-2 border-white rounded-full px-4 py-2 text-xs sm:text-sm font-black shadow-xl flex items-center gap-1.5 transition"
       >
         <span>📷</span>
         <span>مسح جواب</span>
@@ -621,7 +621,7 @@
       </div>
 
       <!-- Pickup Bundle Counter Bar (Exact Newspapers Needed Today at Abladestelle) -->
-      <div id="pickupBundleBar" class="px-3 py-1.5 border-b text-[11px] font-bold text-amber-900 bg-amber-50 shrink-0 truncate" style="border-color: var(--border);">
+      <div id="pickupBundleBar" class="px-3 py-1.5 border-b text-[11px] font-bold text-amber-900 bg-amber-50 shrink-0 leading-snug" style="border-color: var(--border);">
         <span>📦 المطلوب عند الاستلام: جاري الحساب...</span>
       </div>
 
@@ -1790,6 +1790,7 @@
     //    100% Free, Zero API Key Required
     // =========================================================================
     const map = L.map('map', { zoomControl: false }).setView([50.8378, 6.4852], 16);
+    window.map = map;
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
     const googleDefaultLayer = L.tileLayer(
@@ -2493,7 +2494,9 @@
         }
         if (pillTxt) pillTxt.textContent = 'تكبير الخريطة';
       }
-      setTimeout(() => map.invalidateSize(), 260);
+      setTimeout(() => map.invalidateSize(true), 60);
+      setTimeout(() => map.invalidateSize(true), 340);
+      setTimeout(() => map.invalidateSize(true), 650);
       saveUiPrefs();
     }
 
@@ -2643,7 +2646,7 @@
 
           const noteHtml =
             item.note && !item.isLetter
-              ? `<div class="mt-1.5 px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[11px] font-bold leading-snug">⚠️ ${item.note}</div>`
+              ? `<div class="mt-1.5 px-2 py-1 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 text-[11px] font-bold leading-snug break-words whitespace-normal">⚠️ ${item.note}</div>`
               : '';
 
           return `
