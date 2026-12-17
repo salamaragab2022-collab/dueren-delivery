@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=34" />
-  <script src="./encrypted-data.js?v=34"></script>
-  <script src="./pro-features.js?v=34"></script>
-  <script src="./pro-suite-v2.js?v=34"></script>
-  <script src="./pro-suite-v3.js?v=34"></script>
-  <script src="./pro-field-pack.js?v=34"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=35" />
+  <script src="./encrypted-data.js?v=35"></script>
+  <script src="./pro-features.js?v=35"></script>
+  <script src="./pro-suite-v2.js?v=35"></script>
+  <script src="./pro-suite-v3.js?v=35"></script>
+  <script src="./pro-field-pack.js?v=35"></script>
 
   <style>
     :root {
@@ -1601,6 +1601,7 @@
     let lastSnappedLegKey = '';
     let lastSnappedTargetUid = '';
     let lastSnappedPts = null;
+    let lastBouncingTargetUid = null;
     let simMode = false;
     window.currentNavTarget = null;
     let activeStream = null;
@@ -2386,6 +2387,25 @@
 
       if (typeof updateNextAndHudExtras === 'function') {
         updateNextAndHudExtras(target, remaining);
+      }
+
+      // Sync the bouncing pin icon IMMEDIATELY whenever the target changes so bouncing pin ALWAYS matches the blue road line!
+      if (target.uid !== lastBouncingTargetUid) {
+        const prevUid = lastBouncingTargetUid;
+        lastBouncingTargetUid = target.uid;
+        const refreshSinglePin = (uid, isTgt) => {
+          if (!uid) return;
+          if (uid.startsWith('base_')) {
+            const bid = Number(uid.slice(5));
+            const st = BASE_STOPS.find((s) => s.id === bid);
+            if (st && baseMarkers[bid]) baseMarkers[bid].setIcon(makeBasePinIcon(st, isTgt));
+          } else {
+            const lt = tempLetters.find((l) => l.id === uid);
+            if (lt && letterMarkers[uid]) letterMarkers[uid].setIcon(makeLetterPinIcon(lt, isTgt));
+          }
+        };
+        refreshSinglePin(prevUid, false);
+        refreshSinglePin(target.uid, true);
       }
 
       return target.uid;
