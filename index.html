@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=44" />
-  <script src="./encrypted-data.js?v=44"></script>
-  <script src="./pro-features.js?v=44"></script>
-  <script src="./pro-suite-v2.js?v=44"></script>
-  <script src="./pro-suite-v3.js?v=44"></script>
-  <script src="./pro-field-pack.js?v=44"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=45" />
+  <script src="./encrypted-data.js?v=45"></script>
+  <script src="./pro-features.js?v=45"></script>
+  <script src="./pro-suite-v2.js?v=45"></script>
+  <script src="./pro-suite-v3.js?v=45"></script>
+  <script src="./pro-field-pack.js?v=45"></script>
 
   <style>
     :root {
@@ -815,9 +815,11 @@
 
         <!-- Live WebRTC Camera Preview -->
         <div id="liveVideoBox" class="hidden relative rounded-xl overflow-hidden bg-black">
-          <video id="liveVideo" autoplay playsinline class="w-full max-h-52 object-cover block"></video>
-          <div id="liveFrameGuide" class="absolute inset-x-6 inset-y-6 border-2 border-dashed border-red-400 rounded-lg pointer-events-none flex items-end justify-center pb-1">
-            <span id="liveFrameBadge" class="text-[11px] font-bold text-white bg-[#d93025]/85 px-2.5 py-0.5 rounded-full">✉️ ضع عنوان الجواب داخل الإطار</span>
+          <div class="relative overflow-hidden">
+            <video id="liveVideo" autoplay playsinline class="w-full h-56 object-cover block"></video>
+            <div id="liveFrameGuide" style="box-shadow: 0 0 0 9999px rgba(0,0,0,0.48);" class="absolute inset-x-5 inset-y-6 border-2 border-dashed border-red-400 rounded-lg pointer-events-none flex items-end justify-center pb-1">
+              <span id="liveFrameBadge" class="text-[11px] font-bold text-white bg-[#d93025]/85 px-2.5 py-0.5 rounded-full">✉️ ضع عنوان الجواب داخل الإطار</span>
+            </div>
           </div>
           <div class="flex">
             <button type="button" id="captureFromVideoBtn" onclick="captureFromVideo()" class="flex-1 py-2.5 bg-[#d93025] text-white text-xs font-black transition-colors">
@@ -2997,10 +2999,31 @@
 
     function captureFromVideo() {
       const video = document.getElementById('liveVideo');
+      const frame = document.getElementById('liveFrameGuide');
+      const vw = video.videoWidth || 1280;
+      const vh = video.videoHeight || 720;
+      const vRect = video.getBoundingClientRect();
+      const fRect = frame ? frame.getBoundingClientRect() : vRect;
+
+      // Exact pixel crop matching the visible object-cover dashed rectangle ONLY (zero zoom-out!)
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (vRect.width > 0 && vRect.height > 0 && fRect.width > 0 && fRect.height > 0) {
+        const scale = Math.max(vRect.width / vw, vRect.height / vh);
+        const displayedW = vw * scale;
+        const displayedH = vh * scale;
+        const offsetX = (displayedW - vRect.width) / 2;
+        const offsetY = (displayedH - vRect.height) / 2;
+
+        sx = Math.max(0, Math.round(((fRect.left - vRect.left) + offsetX) / scale));
+        sy = Math.max(0, Math.round(((fRect.top - vRect.top) + offsetY) / scale));
+        sw = Math.min(vw - sx, Math.max(40, Math.round(fRect.width / scale)));
+        sh = Math.min(vh - sy, Math.max(40, Math.round(fRect.height / scale)));
+      }
+
       const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth || 1024;
-      canvas.height = video.videoHeight || 768;
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      canvas.width = sw;
+      canvas.height = sh;
+      canvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
       stopLiveWebcam();
       processLetterImage(canvas.toDataURL('image/png'));
     }
