@@ -160,3 +160,94 @@ body.dark-ui #restoreListBar {
   border-color: rgba(148, 163, 184, 0.32) !important;
   color: #ffffff !important;
 }
+
+/* 8. Real iOS Control Center Grid Tiles (Matches Approved Showcase!) */
+#controlCenterModal > div {
+  background: rgba(13, 19, 34, 0.96) !important;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+}
+
+#controlCenterModal .grid button {
+  border-radius: 18px !important;
+  padding: 12px 10px !important;
+  min-height: 70px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  text-align: center !important;
+  background: rgba(30, 41, 59, 0.85) !important;
+  color: #f1f5f9 !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
+  transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+
+#controlCenterModal .grid button:active {
+  transform: scale(0.95) !important;
+}
+
+#controlCenterModal .grid button > span:first-child {
+  font-size: 22px !important;
+  line-height: 1 !important;
+}
+
+/* Active Glowing States inside Control Center */
+#controlCenterModal .grid button.bg-\[\#1e8e3e\],
+#controlCenterModal .grid button.bg-sky-600,
+#controlCenterModal .grid button.bg-indigo-600,
+#controlCenterModal .grid button.cc-tile-emerald {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(16, 185, 129, 0.65) !important;
+  color: #6ee7b7 !important;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.22) !important;
+}
+
+#controlCenterModal .grid button.cc-tile-blue {
+  background: rgba(59, 130, 246, 0.18) !important;
+  border-color: rgba(59, 130, 246, 0.55) !important;
+  color: #93c5fd !important;
+}
+
+#controlCenterModal .grid button.cc-tile-teal {
+  background: rgba(20, 184, 166, 0.18) !important;
+  border-color: rgba(20, 184, 166, 0.55) !important;
+  color: #5eead4 !important;
+}
+
+#controlCenterModal .grid button.cc-tile-purple {
+  background: rgba(147, 51, 234, 0.22) !important;
+  border-color: rgba(168, 85, 247, 0.6) !important;
+  color: #d8b4fe !important;
+}
+
+#controlCenterModal .grid button.bg-amber-100,
+#controlCenterModal .grid button.bg-amber-500,
+#controlCenterModal .grid button.bg-yellow-300,
+#controlCenterModal .grid button.cc-tile-amber {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border-color: rgba(251, 191, 36, 0.55) !important;
+  color: #fde68a !important;
+}
+
+#controlCenterModal .grid button.cc-tile-red {
+  background: rgba(220, 38, 38, 0.2) !important;
+  border-color: rgba(239, 68, 68, 0.55) !important;
+  color: #fca5a5 !important;
+}
+
+/* 9. Wider, Cleaner Delivery Cards & Tap-Friendly Deliver Button */
+body.dark-ui #cardsList > div {
+  padding: 12px !important;
+  border-radius: 18px !important;
+}
+
+body.dark-ui #cardsList > div button.rounded-full {
+  padding: 8px 16px !important;
+  font-size: 13px !important;
+}
