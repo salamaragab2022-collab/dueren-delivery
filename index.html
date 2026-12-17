@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=39" />
-  <script src="./encrypted-data.js?v=39"></script>
-  <script src="./pro-features.js?v=39"></script>
-  <script src="./pro-suite-v2.js?v=39"></script>
-  <script src="./pro-suite-v3.js?v=39"></script>
-  <script src="./pro-field-pack.js?v=39"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=40" />
+  <script src="./encrypted-data.js?v=40"></script>
+  <script src="./pro-features.js?v=40"></script>
+  <script src="./pro-suite-v2.js?v=40"></script>
+  <script src="./pro-suite-v3.js?v=40"></script>
+  <script src="./pro-field-pack.js?v=40"></script>
 
   <style>
     :root {
@@ -750,13 +750,35 @@
   <div id="scannerModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-md max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-[#d93025] text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h2 class="text-sm sm:text-base font-black">📷 تصوير جواب (إضافة مؤقتة لليوم فقط)</h2>
+        <h2 class="text-sm sm:text-base font-black">📷 تصوير جواب أو جريدة إضافية (لليوم فقط)</h2>
         <button type="button" onclick="closeScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
       <div class="p-3.5 overflow-y-auto space-y-3">
+        <!-- Item Type Toggle: Letter vs Other Newspaper/Magazine -->
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl border-2 border-red-400 bg-red-50/20 text-xs font-black cursor-pointer">
+            <input type="radio" name="tempItemKind" id="kindBriefRadio" value="letter" checked onchange="document.getElementById('extraPaperNameWrap').classList.add('hidden')" class="accent-red-600" />
+            <span>✉️ جواب (Brief)</span>
+          </label>
+          <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl border-2 border-purple-400 bg-purple-50/20 text-xs font-black cursor-pointer">
+            <input type="radio" name="tempItemKind" id="kindPaperRadio" value="extra_paper" onchange="document.getElementById('extraPaperNameWrap').classList.remove('hidden')" class="accent-purple-600" />
+            <span>🗞️ جريدة/مجلة أخرى</span>
+          </label>
+        </div>
+
+        <div id="extraPaperNameWrap" class="hidden">
+          <input
+            type="text"
+            id="extraPaperNameInput"
+            placeholder="اسم الجريدة أو المجلة (مثلاً: Bild, Welt, Zeitschrift...)"
+            style="background-color: var(--surface-2); border-color: var(--border); color: var(--text);"
+            class="w-full px-3 py-2 rounded-xl border text-xs font-bold focus:outline-none focus:border-purple-500"
+          />
+        </div>
+
         <div class="text-xs p-2.5 rounded-xl border leading-relaxed" style="background-color: var(--surface-2); border-color: var(--border); color: var(--muted);">
-          صوّر الجواب وسيحسن التطبيق التباين والحدة تلقائياً ثم يستخرج <b>الاسم والشارع ورقم البيت فقط</b> (متجاهلاً الطوابع والإعلانات) ويضيفه كدبوس أحمر (<span class="text-[#d93025] font-bold">✉️</span>) بدون المساس بعناوين الجرائد الـ 32.
+          صوّر <b>ملصق الاسم والعنوان</b> على الجواب أو الجريدة الإضافية، وسيتم استخراج الاسم والشارع ورقم البيت تلقائياً وإضافته على الخريطة لليوم فقط.
         </div>
 
         <div class="grid grid-cols-2 gap-2">
@@ -827,6 +849,7 @@
         <img id="previewImg" class="hidden w-full max-h-36 object-contain rounded-xl border bg-black" alt="صورة الجواب" />
 
         <div id="ocrStatus" class="hidden text-xs font-bold p-2.5 rounded-xl"></div>
+        <textarea id="ocrRawDebug" rows="2" dir="ltr" readonly class="hidden w-full p-2 rounded-xl border text-[10px] font-latin opacity-80" style="background-color: var(--surface-2); border-color: var(--border);"></textarea>
 
         <!-- Extracted Fields -->
         <div class="space-y-2.5">
@@ -1981,9 +2004,11 @@
     }
 
     function makeLetterPinIcon(letter, isTarget = false) {
-      const col = letter.urgent ? '#991b1b' : '#d93025';
-      const badge = letter.urgent ? '🚨 مهم' : 'جواب';
-      return createTeardropIcon(`✉️${letter.hnr}`, badge, col, !!letter.done, true, isTarget || (letter.urgent && !letter.done));
+      const isPaper = letter.kind === 'extra_paper';
+      const col = letter.urgent ? '#991b1b' : isPaper ? '#7c3aed' : '#d93025';
+      const badge = letter.urgent ? '🚨 مهم' : isPaper ? '🗞️ جريدة' : 'جواب';
+      const iconSym = isPaper ? '🗞️' : '✉️';
+      return createTeardropIcon(`${iconSym}${letter.hnr}`, badge, col, !!letter.done, true, isTarget || (letter.urgent && !letter.done));
     }
 
     window.rebuildAllBaseMarkers = function () {
@@ -2201,9 +2226,9 @@
         isLetter: true,
         paused: false,
         stage: 0,
-        prod: l.urgent ? '🚨 Einschreiben' : 'Brief ✉️',
+        prod: l.urgent ? '🚨 Einschreiben' : l.kind === 'extra_paper' ? `🗞️ ${l.paperName || 'جريدة إضافية'}` : 'Brief ✉️',
         count: 1,
-        note: l.urgent ? 'جواب مهم / بريد مسجل — أولوية قصوى!' : 'جواب مؤقت لليوم',
+        note: l.urgent ? 'جواب مهم / بريد مسجل — أولوية قصوى!' : l.kind === 'extra_paper' ? `جريدة/مجلة إضافية لليوم (${l.paperName || 'Extra'})` : 'جواب مؤقت لليوم',
         special: true,
       }));
       return [...letterItems, ...baseItems];
@@ -3109,49 +3134,76 @@
     }
 
     function parseGermanEnvelope(text) {
-      // Strictly ignore postal stamps, barcodes, return-address footers, and promotional text
-      const noiseRegex =
-        /(deutsche\s*post|dialogpost|infopost|postvertrieb|warenpost|einschreiben|entgelt|bezahlt|absender|postfach|www\.|http|@|tel\.|fax|kunden|datum|frankiert|briefzentrum|prioritaire|werbung|angebot|rabatt|gutschein|newsletter|rechnung|mahnung|freimachen|dpag|\bdhl\b|\bgls\b|hermes|\bdpd\b|\bups\b|matrixcode|\biban\b|\bbic\b|ust-id|geschäftsführer|amtsgericht|\bhrb\b|porto|premiumadress|nicht\s*knicken|vertraulich|persönlich)/i;
+      const noiseOnlyLine =
+        /^(deutsche\s*post|dialogpost|infopost|postvertrieb|warenpost|entgelt\s*bezahlt|briefzentrum|prioritaire|dpag|dhl|premiumadress|nicht\s*knicken|www\.|http|@|iban|bic)/i;
 
       const lines = text
         .split(/\r?\n/)
         .map((l) => l.replace(/[|_~*•«»<>[\]{}]+/g, ' ').replace(/\s+/g, ' ').trim())
         .filter((l) => {
           if (l.length < 3) return false;
-          if (noiseRegex.test(l)) return false;
-          // Ignore single-line return addresses containing multiple separators or foreign PLZ + street
-          if (/\b\d{5}\b/.test(l) && !/\b523\d{2}\b/.test(l)) return false;
-          // Ignore lines that are mostly digits/symbols (barcodes, tracking numbers)
+          if (noiseOnlyLine.test(l)) return false;
           const letters = (l.match(/[A-ZÄÖÜa-zäöüß]/g) || []).length;
-          if (letters < 2) return false;
-          return true;
+          return letters >= 2;
         });
 
-      const streetPattern =
-        /^([A-ZÄÖÜa-zäöüß\-\.\s]{3,38}?(?:str\.|straße|strasse|weg|platz|allee|gasse|ring|damm|ufer|hof|pfad|kamp|busch|feld|berg|garten|acker|driesch))\s+(\d{1,3}\s*[a-zA-Z]?(?:[\-\/]\d{1,3})?)$/i;
+      // Flexible street + house-number pattern ANYWHERE inside a line (handles OCR typos like strabe, straBe, missing dot)
+      const flexStreetPattern =
+        /([A-ZÄÖÜa-zäöüß][A-ZÄÖÜa-zäöüß\-\.\s]{2,36}?(?:str\.?|straße|strasse|straBe|strabe|weg|platz|allee|gasse|ring|damm|ufer|hof|pfad|kamp|busch|feld|berg|garten|acker|driesch))\s+(\d{1,3}\s*[a-zA-Z]?)(?:\b|$)/i;
 
       let foundIdx = -1;
       let street = '';
       let hnr = '';
 
-      // Priority 1: Anchor right above the 52353 Düren / Arnoldsweiler city line
-      for (let i = 1; i < lines.length; i++) {
-        if (/\b523\d{2}\b|düren|dueren|arnoldsweiler/i.test(lines[i])) {
-          const prevLine = lines[i - 1];
-          const m = prevLine.match(streetPattern) || prevLine.match(/^([A-ZÄÖÜa-zäöüß\-\.\s]{3,38})\s+(\d{1,3}\s*[a-zA-Z]?)$/);
-          if (m) {
-            foundIdx = i - 1;
-            street = normalizeStreetName(m[1]);
-            hnr = m[2].replace(/\s+/g, '');
-            break;
+      // Tier 1: Direct fuzzy match against KNOWN_STREETS in Düren-Arnoldsweiler anywhere in a line!
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const lowerLine = line.toLowerCase().replace(/[^a-zäöüß0-9\s]/g, ' ');
+        for (const ks of KNOWN_STREETS) {
+          const stem = ks.toLowerCase().replace(/(straße|strasse|str\.?)$/i, '').replace(/[^a-zäöüß]/g, '').slice(0, 6);
+          if (stem.length >= 4 && lowerLine.includes(stem)) {
+            const hMatch = line.match(/\b(\d{1,3}\s*[a-zA-Z]?)(?:\b|$)/);
+            if (hMatch && !/^523\d{2}$/.test(hMatch[1].trim())) {
+              foundIdx = i;
+              street = ks;
+              hnr = hMatch[1].replace(/\s+/g, '');
+              break;
+            }
+          }
+        }
+        if (foundIdx !== -1) break;
+      }
+
+      // Tier 2: Anchor right above (or on same line before) 523xx Düren / Arnoldsweiler
+      if (foundIdx === -1) {
+        for (let i = 0; i < lines.length; i++) {
+          if (/\b523\d{2}\b|düren|dueren|arnoldsweiler/i.test(lines[i])) {
+            const sameBeforePlz = lines[i].split(/\b523\d{2}\b|düren|dueren/i)[0].trim();
+            const smSame = sameBeforePlz.match(flexStreetPattern);
+            if (smSame) {
+              foundIdx = i;
+              street = normalizeStreetName(smSame[1]);
+              hnr = smSame[2].replace(/\s+/g, '');
+              break;
+            }
+            if (i > 0) {
+              const prev = lines[i - 1];
+              const m = prev.match(flexStreetPattern) || prev.match(/([A-ZÄÖÜa-zäöüß\-\.\s]{3,36})\s+(\d{1,3}\s*[a-zA-Z]?)/);
+              if (m) {
+                foundIdx = i - 1;
+                street = normalizeStreetName(m[1]);
+                hnr = m[2].replace(/\s+/g, '');
+                break;
+              }
+            }
           }
         }
       }
 
-      // Priority 2: Match German street pattern anywhere in cleaned lines
+      // Tier 3: Flexible German street suffix anywhere in cleaned lines
       if (foundIdx === -1) {
         for (let i = 0; i < lines.length; i++) {
-          const m = lines[i].match(streetPattern);
+          const m = lines[i].match(flexStreetPattern);
           if (m) {
             foundIdx = i;
             street = normalizeStreetName(m[1]);
@@ -3161,19 +3213,28 @@
         }
       }
 
-      // Extract ONLY the recipient's name immediately above the street line
+      // Tier 4: Extract recipient name right above street line (or match known subscriber surname!)
       let recipientName = '';
       if (foundIdx > 0) {
-        let idx = foundIdx - 1;
-        let candidate = lines[idx];
-        if (/^(herrn?|frau|familie|an|fam\.)$/i.test(candidate) && idx > 0) {
-          candidate = lines[idx - 1];
-        } else if (idx > 0 && /^(herrn?|frau|familie|fam\.)$/i.test(lines[idx - 1])) {
-          // Candidate is already the full name below salutation
+        for (let k = foundIdx - 1; k >= Math.max(0, foundIdx - 2); k--) {
+          let cand = cleanRecipientName(lines[k]);
+          if (cand.length >= 3 && !/\d{4,}/.test(cand) && !/^(herrn?|frau|familie|an|fam\.)$/i.test(cand)) {
+            recipientName = cand;
+            break;
+          }
         }
-        // Avoid picking up promotional/company header lines with excessive digits
-        if (!/\d{4,}/.test(candidate)) {
-          recipientName = cleanRecipientName(candidate);
+      }
+
+      // If name still empty, try matching any known Düren subscriber surname in raw OCR text
+      if (!recipientName && Array.isArray(window.BASE_STOPS)) {
+        const rawLower = text.toLowerCase();
+        for (const s of window.BASE_STOPS) {
+          const sur = (s.subscriber || '').split(',')[0].trim().toLowerCase();
+          if (sur.length >= 4 && rawLower.includes(sur)) {
+            recipientName = s.subscriber;
+            if (!street) { street = s.street; hnr = s.hnr; }
+            break;
+          }
         }
       }
 
@@ -3183,6 +3244,7 @@
     async function processLetterImage(dataUrl) {
       const preview = document.getElementById('previewImg');
       const status = document.getElementById('ocrStatus');
+      const rawDbg = document.getElementById('ocrRawDebug');
       preview.src = dataUrl;
       preview.classList.remove('hidden');
       status.classList.remove('hidden');
@@ -3192,24 +3254,35 @@
       try {
         await ensureTesseractLoaded();
         const enhanced = await enhanceForOCR(dataUrl);
-        const worker = await Tesseract.createWorker('deu');
+        let worker;
+        try {
+          worker = await Tesseract.createWorker('deu');
+        } catch (e) {
+          worker = await Tesseract.createWorker('eng');
+        }
         const ret = await worker.recognize(enhanced);
         await worker.terminate();
 
-        const parsed = parseGermanEnvelope(ret.data.text);
+        const rawText = (ret.data && ret.data.text) ? ret.data.text.trim() : '';
+        if (rawDbg && rawText) {
+          rawDbg.value = rawText;
+          rawDbg.classList.remove('hidden');
+        }
+
+        const parsed = parseGermanEnvelope(rawText);
         if (parsed.street || parsed.name) {
-          document.getElementById('letterNameInput').value = parsed.name || 'مستلم جواب';
+          document.getElementById('letterNameInput').value = parsed.name || 'مستلم';
           document.getElementById('letterStreetInput').value = parsed.street;
           document.getElementById('letterHnrInput').value = parsed.hnr;
           status.className = 'text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-[#137333] border border-emerald-200';
-          status.textContent = '✅ تم استخراج الاسم والعنوان! راجعهم واضغط "إضافة الجواب للخريطة".';
+          status.textContent = '✅ تم استخراج الاسم والعنوان! راجعهم واضغط "إضافة للخريطة".';
         } else {
           status.className = 'text-xs font-bold p-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-300';
-          status.textContent = '⚠️ لم يتضح النص تلقائياً — اكتب الاسم والشارع ورقم البيت بالأسفل.';
+          status.textContent = '⚠️ قرّب الكاميرا من ملصق العنوان بس، أو اكتب الاسم والشارع بالأسفل (أو اضغط 🎤 بالصوت).';
         }
       } catch (err) {
         status.className = 'text-xs font-bold p-2.5 rounded-xl bg-red-50 text-red-800 border border-red-200';
-        status.textContent = '⚠️ تعذر تشغيل القارئ الآلي — أدخل الاسم والشارع ورقم البيت يدوياً.';
+        status.textContent = '⚠️ تعذر تشغيل القارئ الآلي — استخدم زر 🎤 بالصوت أو أدخل العنوان يدوياً.';
       }
     }
 
@@ -3281,11 +3354,15 @@
         return;
       }
 
+      const kind = document.getElementById('kindPaperRadio')?.checked ? 'extra_paper' : 'letter';
+      const paperName = document.getElementById('extraPaperNameInput')?.value.trim() || '';
       const newLetter = {
         id: 'ltr_' + Date.now(),
         subscriber: name,
         street: street,
         hnr: hnr,
+        kind: kind,
+        paperName: paperName,
         urgent: urgent,
         lat: coords.lat,
         lng: coords.lng,
@@ -3293,6 +3370,7 @@
         date: new Date().toISOString().slice(0, 10),
       };
       if (document.getElementById('letterUrgentCheck')) document.getElementById('letterUrgentCheck').checked = false;
+      if (document.getElementById('extraPaperNameInput')) document.getElementById('extraPaperNameInput').value = '';
 
       tempLetters.push(newLetter);
       localStorage.setItem(TEMP_LETTERS_KEY, JSON.stringify(tempLetters));
