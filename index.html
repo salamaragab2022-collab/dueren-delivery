@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=41" />
-  <script src="./encrypted-data.js?v=41"></script>
-  <script src="./pro-features.js?v=41"></script>
-  <script src="./pro-suite-v2.js?v=41"></script>
-  <script src="./pro-suite-v3.js?v=41"></script>
-  <script src="./pro-field-pack.js?v=41"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=42" />
+  <script src="./encrypted-data.js?v=42"></script>
+  <script src="./pro-features.js?v=42"></script>
+  <script src="./pro-suite-v2.js?v=42"></script>
+  <script src="./pro-suite-v3.js?v=42"></script>
+  <script src="./pro-field-pack.js?v=42"></script>
 
   <style>
     :root {
@@ -3350,37 +3350,98 @@
     }
 
     async function geocodeDuerenAddress(street, hnr) {
-      const queries = [`${street} ${hnr}, 52353 Düren, Germany`, `${street} ${hnr}, Düren-Arnoldsweiler, Germany`];
+      const normSt = (v) =>
+        (v || '')
+          .toLowerCase()
+          .replace(/str\.?$/i, 'straße')
+          .replace(/strasse$/i, 'straße')
+          .replace(/[^a-zäöüß]/g, '');
+      const normHn = (v) => (v || '').toLowerCase().replace(/\s+/g, '');
+      const targetSt = normSt(street);
+      const targetHn = normHn(hnr);
+      const stMatches = (cand) => {
+        const c = normSt(cand);
+        if (!c || !targetSt) return false;
+        if (c === targetSt) return true;
+        const stemT = targetSt.replace(/straße$/, '');
+        const stemC = c.replace(/straße$/, '');
+        return stemT.length >= 4 && stemC.length >= 4 && (stemC.includes(stemT) || stemT.includes(stemC));
+      };
+      const hnMatches = (cand) => {
+        const c = normHn(cand);
+        if (!c || !targetHn) return false;
+        return c === targetHn;
+      };
 
-      for (const q of queries) {
+      let streetOnlyFallback = null;
+
+      // 1) Structured OpenStreetMap Nominatim (highest accuracy for exact German house numbers)
+      const nomUrls = [
+        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=de&postalcode=52353&city=D%C3%BCren&street=${encodeURIComponent(hnr + ' ' + street)}&limit=5`,
+        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=de&city=D%C3%BCren&street=${encodeURIComponent(hnr + ' ' + street)}&limit=5`,
+        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=de&q=${encodeURIComponent(street + ' ' + hnr + ', 52353 Düren')}&limit=5`,
+      ];
+      for (const url of nomUrls) {
         try {
-          const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=50.8378&lon=6.4852&limit=1`);
+          const res = await fetch(url);
           const data = await res.json();
-          if (data.features && data.features.length > 0) {
-            const [lng, lat] = data.features[0].geometry.coordinates;
-            if (distMeters(50.8378, 6.4852, lat, lng) < 8000) {
-              return { lat, lng };
+          if (Array.isArray(data)) {
+            for (const item of data) {
+              const lat = parseFloat(item.lat);
+              const lng = parseFloat(item.lon);
+              if (!isFinite(lat) || !isFinite(lng) || distMeters(50.8378, 6.4852, lat, lng) > 7000) continue;
+              const road = item.address?.road || item.address?.pedestrian || item.address?.footway || item.display_name || '';
+              const ihnr = item.address?.house_number || '';
+              if (stMatches(road) && hnMatches(ihnr)) {
+                return { lat, lng, exact: true };
+              }
+              if (!streetOnlyFallback && stMatches(road)) {
+                streetOnlyFallback = { lat, lng, approx: true };
+              }
             }
           }
         } catch (e) {}
       }
 
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(queries[0])}&limit=1`);
-        const data = await res.json();
-        if (data && data.length > 0) {
-          const lat = parseFloat(data[0].lat);
-          const lng = parseFloat(data[0].lon);
-          if (distMeters(50.8378, 6.4852, lat, lng) < 8000) {
-            return { lat, lng };
+      // 2) Photon (Komoot OSM geocoder) with limit=5 and STRICT street + housenumber verification
+      const photonQueries = [
+        `${street} ${hnr}, 52353 Düren`,
+        `${street} ${hnr}, Düren-Arnoldsweiler`,
+      ];
+      for (const q of photonQueries) {
+        try {
+          const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&lat=50.8378&lon=6.4852&limit=5`);
+          const data = await res.json();
+          if (data && Array.isArray(data.features)) {
+            for (const f of data.features) {
+              const [lng, lat] = f.geometry.coordinates;
+              if (distMeters(50.8378, 6.4852, lat, lng) > 7000) continue;
+              const p = f.properties || {};
+              const pStreet = p.street || p.name || '';
+              const pHnr = p.housenumber || '';
+              if (stMatches(pStreet) && hnMatches(pHnr)) {
+                return { lat, lng, exact: true };
+              }
+              if (!streetOnlyFallback && stMatches(pStreet)) {
+                streetOnlyFallback = { lat, lng, approx: true };
+              }
+            }
           }
-        }
-      } catch (e) {}
-
-      const sameStreet = BASE_STOPS.find((s) => s.street.toLowerCase() === street.toLowerCase());
-      if (sameStreet) {
-        return { lat: sameStreet.lat + 0.00012, lng: sameStreet.lng + 0.00012 };
+        } catch (e) {}
       }
+
+      // 3) Smart interpolation on SAME street from BASE_STOPS if exact house number not in OSM
+      const sameStreetStops = (window.BASE_STOPS || []).filter((s) => stMatches(s.street));
+      if (sameStreetStops.length > 0) {
+        const targetNum = parseInt(hnr, 10);
+        if (isFinite(targetNum)) {
+          sameStreetStops.sort((a, b) => Math.abs(parseInt(a.hnr, 10) - targetNum) - Math.abs(parseInt(b.hnr, 10) - targetNum));
+        }
+        const nearest = sameStreetStops[0];
+        return { lat: nearest.lat + 0.00006, lng: nearest.lng + 0.00006, approx: true };
+      }
+
+      if (streetOnlyFallback) return streetOnlyFallback;
       return null;
     }
 
@@ -3444,7 +3505,12 @@
       setTimeout(() => {
         if (letterMarkers[newLetter.id]) letterMarkers[newLetter.id].openPopup();
       }, 400);
-      showToast(`✉️ تمت إضافة الجواب: ${street} ${hnr}`);
+      const iconBadge = kind === 'extra_paper' ? '🗞️' : '✉️';
+      showToast(
+        coords.approx
+          ? `${iconBadge} تم وضع الدبوس تقريبياً على ${street} — راجع مكانه على الخريطة`
+          : `${iconBadge} تمت الإضافة بدقة: ${street} ${hnr}`
+      );
     }
 
     // Auto-unlock if user checked "Remember on this device", otherwise show Password Lock Screen
