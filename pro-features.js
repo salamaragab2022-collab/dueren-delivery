@@ -1694,7 +1694,7 @@
   };
 
   window.switchProTab = function (tab) {
-    ['tools', 'subs', 'bezirks', 'issues', 'report', 'offline'].forEach((t) => {
+    ['tools', 'subs', 'bezirks', 'issues', 'report', 'offline', 'dev'].forEach((t) => {
       document.getElementById(`proPane_${t}`)?.classList.toggle('hidden', t !== tab);
       const btn = document.getElementById(`proTab_${t}`);
       if (btn) {
@@ -1711,6 +1711,7 @@
       if (typeof renderTimesheetUI === 'function') renderTimesheetUI();
       if (typeof renderStreetAnalyticsUI === 'function') renderStreetAnalyticsUI();
     }
+    if (tab === 'dev' && typeof refreshDevDiagnostics === 'function') refreshDevDiagnostics();
   };
 
   function renderProSubscribersList() {
@@ -1815,5 +1816,99 @@
     if (!confirm('هل تريد استعادة قائمة الـ 32 مشترك الأصلية؟')) return;
     localStorage.removeItem(K.CUSTOM_STOPS);
     location.reload();
+  };
+
+  // --------------------------------------------------------------------------
+  // DEVELOPER MODE DIAGNOSTICS, LIVE ERROR LOGGER & iOS COMPASS HELPER
+  // --------------------------------------------------------------------------
+  const devErrors = [];
+  window.addEventListener('error', (ev) => {
+    devErrors.unshift(`[${new Date().toTimeString().slice(0, 8)}] ${ev.message} (${ev.lineno || 0})`);
+    if (devErrors.length > 30) devErrors.pop();
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    devErrors.unshift(`[${new Date().toTimeString().slice(0, 8)}] Promise: ${ev.reason}`);
+    if (devErrors.length > 30) devErrors.pop();
+  });
+
+  window.refreshDevDiagnostics = async function () {
+    const sumEl = document.getElementById('devDiagSummary');
+    const errEl = document.getElementById('devErrorLogBox');
+    if (!sumEl) return;
+
+    const ua = navigator.userAgent || '';
+    const isIOS = /iPhone|iPad|iPod/i.test(ua);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+
+    let lsBytes = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        lsBytes += (k.length + (localStorage.getItem(k) || '').length) * 2;
+      }
+    } catch (e) {}
+
+    let cacheInfo = 'N/A';
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        cacheInfo = keys.join(', ') || 'Empty';
+      }
+    } catch (e) {}
+
+    const lines = [
+      `Version: v33 (Production PWA)`,
+      `Device: ${isIOS ? 'iOS / iPhone' : /Android/i.test(ua) ? 'Android' : 'Desktop'} | Standalone: ${isStandalone ? 'YES' : 'NO'}`,
+      `Online: ${navigator.onLine ? 'YES' : 'OFFLINE'} | Protocol: ${location.protocol}`,
+      `GPS: ${window.userPos ? `${window.userPos.lat.toFixed(5)}, ${window.userPos.lng.toFixed(5)}` : 'Waiting...'}`,
+      `Compass: ${PRO.settings.compassEnabled ? 'ON' : 'OFF'} | Heading: ${Math.round(PRO.headingDeg || 0)}° | HW Sensor: ${Date.now() - lastHardwareCompassTs < 4000 ? 'ACTIVE' : 'GPS-Fallback'}`,
+      `Stops: ${(window.BASE_STOPS || []).length} base | ${(window.tempLetters || []).length} letters | ${(window.PRO3?.excludedList || []).length} excluded`,
+      `LocalStorage: ${(lsBytes / 1024).toFixed(1)} KB`,
+      `Caches: ${cacheInfo}`,
+    ];
+    sumEl.textContent = lines.join('\n');
+    if (errEl) {
+      errEl.textContent = devErrors.length > 0 ? devErrors.join('\n') : 'No JS errors recorded ✅';
+    }
+  };
+
+  window.testIosCompassPermission = async function () {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      try {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res === 'granted') {
+          PRO.settings.compassEnabled = true;
+          saveProSettings();
+          window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+          window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+          startCompassLoop();
+          showToast('✅ تم تفعيل صلاحية البوصلة على الآيفون بنجاح!');
+        } else {
+          showToast('⚠️ تم رفض صلاحية البوصلة في Safari.');
+        }
+      } catch (e) {
+        showToast('⚠️ تعذر طلب الصلاحية — تأكد من فتح التطبيق عبر HTTPS.');
+      }
+    } else {
+      PRO.settings.compassEnabled = true;
+      saveProSettings();
+      startCompassLoop();
+      showToast('🧭 تم تنشيط البوصلة مباشرة!');
+    }
+    refreshDevDiagnostics();
+  };
+
+  window.forceClearPwaCacheAndReload = async function () {
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      }
+    } catch (e) {}
+    location.replace(location.pathname + '?v=' + Date.now());
   };
 })();
