@@ -228,17 +228,8 @@
     applyProSettingsUI();
     if (PRO.settings.compassEnabled) {
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-        // iOS Safari requires a first tap gesture to grant compass permission
-        window.addEventListener('pointerdown', async () => {
-          try {
-            const perm = await DeviceOrientationEvent.requestPermission();
-            if (perm === 'granted') {
-              window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
-              window.addEventListener('deviceorientation', handleDeviceOrientation, true);
-              startCompassLoop();
-            }
-          } catch (e) {}
-        }, { once: true });
+        // Silent iOS launch: start compass loop using GPS Course-Over-Ground (no annoying permission popup on tap!)
+        startCompassLoop();
       } else {
         window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
         window.addEventListener('deviceorientation', handleDeviceOrientation, true);
