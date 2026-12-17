@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=45" />
-  <script src="./encrypted-data.js?v=45"></script>
-  <script src="./pro-features.js?v=45"></script>
-  <script src="./pro-suite-v2.js?v=45"></script>
-  <script src="./pro-suite-v3.js?v=45"></script>
-  <script src="./pro-field-pack.js?v=45"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=46" />
+  <script src="./encrypted-data.js?v=46"></script>
+  <script src="./pro-features.js?v=46"></script>
+  <script src="./pro-suite-v2.js?v=46"></script>
+  <script src="./pro-suite-v3.js?v=46"></script>
+  <script src="./pro-field-pack.js?v=46"></script>
 
   <style>
     :root {
@@ -3037,22 +3037,30 @@
       e.target.value = '';
     }
 
-    // Auto-Contrast (2%-98% Histogram Stretch) + 3x3 Grayscale Sharpening Kernel
+    // Upscale small crops + White Margin + Auto-Contrast + Gentle Sharpen for Crisp OCR
     function enhanceForOCR(dataUrl) {
       return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
+          const minW = 1400;
           const maxW = 2000;
-          const scale = img.width > maxW ? maxW / img.width : 1;
+          let scale = 1;
+          if (img.width < minW) scale = minW / Math.max(1, img.width);
+          else if (img.width > maxW) scale = maxW / img.width;
           const w = Math.round(img.width * scale);
           const h = Math.round(img.height * scale);
+          const pad = 32;
           const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
+          canvas.width = w + pad * 2;
+          canvas.height = h + pad * 2;
           const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, pad, pad, w, h);
 
-          const imgData = ctx.getImageData(0, 0, w, h);
+          const imgData = ctx.getImageData(pad, pad, w, h);
           const d = imgData.data;
           const totalPx = w * h;
           const gray = new Uint8Array(totalPx);
@@ -3095,8 +3103,8 @@
             stretched[p] = v < 0 ? 0 : v > 255 ? 255 : v;
           }
 
-          // Step 3: Gentle 3x3 Grayscale Sharpening Convolution (0.35 strength preserves multi-digit house numbers)
-          const sharpenStrength = 0.35;
+          // Step 3: Gentle 3x3 Grayscale Sharpening Convolution (0.30 strength preserves multi-digit house numbers)
+          const sharpenStrength = 0.30;
           for (let y = 0; y < h; y++) {
             for (let x = 0; x < w; x++) {
               const p = y * w + x;
@@ -3110,15 +3118,14 @@
                   stretched[p + w];
                 val = val * (1 - sharpenStrength) + conv * sharpenStrength;
               }
-              // Gentle contrast curve to separate dark ink from envelope paper
-              val = (val - 128) * 1.18 + 132;
+              val = (val - 128) * 1.15 + 132;
               const finalVal = val < 0 ? 0 : val > 255 ? 255 : Math.round(val);
               const idx = p * 4;
               d[idx] = d[idx + 1] = d[idx + 2] = finalVal;
             }
           }
 
-          ctx.putImageData(imgData, 0, 0);
+          ctx.putImageData(imgData, pad, pad);
           resolve(canvas.toDataURL('image/png'));
         };
         img.src = dataUrl;
@@ -3155,25 +3162,35 @@
       let s = raw
         .trim()
         .replace(/^[^A-ZÄÖÜa-zäöüß]+/, '')
+        .replace(/stra[bB]e$/i, 'straße')
         .replace(/str\.?$/i, 'straße')
         .replace(/strasse$/i, 'straße');
-      const lower = s.toLowerCase().replace(/[^a-zäöüß]/g, '');
-      if (lower.length < 4) return s;
+      const stemOf = (v) =>
+        v.toLowerCase().replace(/(straße|strasse|str\.?)$/i, '').replace(/[^a-zäöüß]/g, '');
+      const stem = stemOf(s);
+      if (stem.length < 3) return s;
 
-      let bestMatch = null;
-      let bestDist = Infinity;
+      // 1) Exact stem match against KNOWN_STREETS
       for (const ks of KNOWN_STREETS) {
-        const kl = ks.toLowerCase().replace(/[^a-zäöüß]/g, '');
-        if (kl.startsWith(lower.slice(0, 7)) || lower.startsWith(kl.slice(0, 7))) {
-          return ks;
-        }
-        const dist = levenshtein(lower, kl);
-        if (dist < bestDist) {
-          bestDist = dist;
-          bestMatch = ks;
-        }
+        if (stemOf(ks) === stem) return ks;
       }
-      if (bestMatch && bestDist <= 3) return bestMatch;
+
+      // 2) Only fuzzy-correct LONG unique stems (>= 7 chars) with at most 1 OCR typo!
+      // Prevents corrupting short real streets (e.g. Feldstraße -> Waldstraße)
+      if (stem.length >= 7) {
+        let bestMatch = null;
+        let bestDist = Infinity;
+        for (const ks of KNOWN_STREETS) {
+          const ksStem = stemOf(ks);
+          if (Math.abs(ksStem.length - stem.length) > 2) continue;
+          const dist = levenshtein(stem, ksStem);
+          if (dist < bestDist) {
+            bestDist = dist;
+            bestMatch = ks;
+          }
+        }
+        if (bestMatch && bestDist <= 1) return bestMatch;
+      }
       return s;
     }
 
@@ -3368,6 +3385,9 @@
         } catch (e) {
           worker = await Tesseract.createWorker('eng');
         }
+        try {
+          await worker.setParameters({ tessedit_pageseg_mode: '6' });
+        } catch (e) {}
         const ret = await worker.recognize(enhanced);
         await worker.terminate();
 
