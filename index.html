@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=36" />
-  <script src="./encrypted-data.js?v=36"></script>
-  <script src="./pro-features.js?v=36"></script>
-  <script src="./pro-suite-v2.js?v=36"></script>
-  <script src="./pro-suite-v3.js?v=36"></script>
-  <script src="./pro-field-pack.js?v=36"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=37" />
+  <script src="./encrypted-data.js?v=37"></script>
+  <script src="./pro-features.js?v=37"></script>
+  <script src="./pro-suite-v2.js?v=37"></script>
+  <script src="./pro-suite-v3.js?v=37"></script>
+  <script src="./pro-field-pack.js?v=37"></script>
 
   <style>
     :root {
@@ -1432,51 +1432,51 @@
         <button type="button" onclick="closeControlCenter()" class="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center font-bold">✕</button>
       </div>
 
-      <div class="p-3.5 overflow-y-auto space-y-4">
-        <!-- Section 1: Navigation & Movement -->
+      <div class="p-4 overflow-y-auto space-y-4">
+        <!-- Section 1: Navigation & Movement (iOS Control Center Grid) -->
         <div class="space-y-2">
           <div class="text-xs font-black text-emerald-400">🧭 الملاحة والحركة</div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" id="gpsPill" onclick="toggleGPS()" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>📍</span><span>GPS</span></button>
-            <button type="button" id="compassPill" onclick="toggleCompassMode()" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🧭</span><span>بوصلة</span></button>
-            <button type="button" onclick="optimizeRouteNow(); closeControlCenter();" class="bg-blue-600 text-white border border-blue-700 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🔀</span><span>ترتيب المسار</span></button>
-            <button type="button" id="travelModePill" onclick="cycleTravelMode()" class="bg-teal-600 text-white border border-teal-700 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🚴</span><span>عجلة</span></button>
-            <button type="button" id="simPill" onclick="toggleSimMode(); closeControlCenter();" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>👆</span><span>محاكاة موقع</span></button>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="gpsPill" onclick="toggleGPS()" class="cc-tile"><span>📍</span><span>GPS</span></button>
+            <button type="button" id="compassPill" onclick="toggleCompassMode()" class="cc-tile"><span>🧭</span><span>بوصلة</span></button>
+            <button type="button" onclick="optimizeRouteNow(); closeControlCenter();" class="cc-tile cc-tile-blue"><span>🔀</span><span>ترتيب المسار</span></button>
+            <button type="button" id="travelModePill" onclick="cycleTravelMode()" class="cc-tile cc-tile-teal"><span>🚴</span><span>عجلة</span></button>
+            <button type="button" id="simPill" onclick="toggleSimMode(); closeControlCenter();" class="cc-tile col-span-2"><span>👆</span><span>محاكاة موقع تجريبي</span></button>
           </div>
         </div>
 
-        <!-- Section 2: Dawn & Field Tools -->
+        <!-- Section 2: Dawn & Field Tools (3x2 Icon Grid) -->
         <div class="space-y-2">
           <div class="text-xs font-black text-amber-400">🔦 أدوات الفجر والميدان</div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" id="torchPill" onclick="toggleFlashlight(); closeControlCenter();" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🔦</span><span>كشاف</span></button>
-            <button type="button" id="voicePill" onclick="toggleVoiceGuidance()" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🔊</span><span>صوت</span></button>
-            <button type="button" id="wakePill" onclick="toggleWakeLock()" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>☀️</span><span>منع القفل</span></button>
-            <button type="button" id="glovePill" onclick="toggleGloveMode()" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🧤</span><span>وضع الفجر</span></button>
-            <button type="button" onclick="closeControlCenter(); toggleBikeHudMode();" class="bg-slate-800 text-emerald-300 border border-slate-600 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>🚴</span><span>شاشة HUD</span></button>
-            <button type="button" onclick="closeControlCenter(); toggleRainLock();" class="bg-blue-900/60 text-blue-200 border border-blue-500/40 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🌧️</span><span>قفل المطر</span></button>
+          <div class="grid grid-cols-3 gap-2.5">
+            <button type="button" id="torchPill" onclick="toggleFlashlight(); closeControlCenter();" class="cc-tile"><span>🔦</span><span>كشاف</span></button>
+            <button type="button" id="voicePill" onclick="toggleVoiceGuidance()" class="cc-tile"><span>🔊</span><span>صوت</span></button>
+            <button type="button" id="wakePill" onclick="toggleWakeLock()" class="cc-tile"><span>☀️</span><span>منع القفل</span></button>
+            <button type="button" id="glovePill" onclick="toggleGloveMode()" class="cc-tile"><span>🧤</span><span>وضع الفجر</span></button>
+            <button type="button" onclick="closeControlCenter(); toggleBikeHudMode();" class="cc-tile cc-tile-emerald"><span>🚴</span><span>شاشة HUD</span></button>
+            <button type="button" onclick="closeControlCenter(); toggleRainLock();" class="cc-tile cc-tile-blue"><span>🌧️</span><span>قفل المطر</span></button>
           </div>
         </div>
 
-        <!-- Section 3: Map, Papers & Alerts -->
+        <!-- Section 3: Map, Papers & Alerts (2x2 Grid) -->
         <div class="space-y-2">
           <div class="text-xs font-black text-purple-300">🗺️ الخريطة والورق والتنبيهات</div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="closeControlCenter(); openSheetScannerModal();" class="bg-purple-700 text-white border border-purple-900 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>📄</span><span id="lblSheetScan">ورقة التغييرات</span></button>
-            <button type="button" id="alertPill" onclick="toggleProximityAlerts()" class="bg-amber-100 text-amber-950 border border-amber-400 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🔔</span><span>تنبيه 45م</span></button>
-            <button type="button" onclick="toggleHideDonePins()" class="bg-slate-800 text-white border border-slate-600 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>👁️</span><span>إخفاء المنتهي</span></button>
-            <button type="button" id="bigMapPill" onclick="toggleMinimizeList(); closeControlCenter();" class="bg-emerald-700 text-white border border-emerald-900 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>🗺️</span><span id="bigMapPillText">تكبير الخريطة</span></button>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="closeControlCenter(); openSheetScannerModal();" class="cc-tile cc-tile-purple"><span>📄</span><span id="lblSheetScan">ورقة التغييرات</span></button>
+            <button type="button" id="alertPill" onclick="toggleProximityAlerts()" class="cc-tile cc-tile-amber"><span>🔔</span><span>تنبيه 45م</span></button>
+            <button type="button" onclick="toggleHideDonePins()" class="cc-tile"><span>👁️</span><span>إخفاء المنتهي</span></button>
+            <button type="button" id="bigMapPill" onclick="toggleMinimizeList(); closeControlCenter();" class="cc-tile cc-tile-emerald"><span>🗺️</span><span id="bigMapPillText">تكبير الخريطة</span></button>
           </div>
         </div>
 
-        <!-- Section 4: System, Language, Hours & Lock -->
+        <!-- Section 4: System, Language, Hours & Lock (2x2 Grid) -->
         <div class="space-y-2">
           <div class="text-xs font-black text-sky-300">⚙️ النظام والإدارة</div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" id="langPill" onclick="toggleAppLanguage()" class="bg-slate-800 text-white border border-slate-600 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>🌐</span><span id="langPillText" class="font-latin">DE</span></button>
-            <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="bg-emerald-600 text-white border border-emerald-700 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>⚙️</span><span>الساعات والمشتركين وأوفلاين</span></button>
-            <button type="button" onclick="closeControlCenter(); openResetModal();" class="bg-amber-500 text-slate-950 border border-amber-600 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>🔄</span><span>يوم جديد</span></button>
-            <button type="button" onclick="lockAppNow()" class="bg-red-700 text-white border border-red-800 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>🔒</span><span>قفل</span></button>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="langPill" onclick="toggleAppLanguage()" class="cc-tile"><span>🌐</span><span id="langPillText" class="font-latin">DE</span></button>
+            <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="cc-tile cc-tile-emerald"><span>⚙️</span><span>الساعات والمشتركين</span></button>
+            <button type="button" onclick="closeControlCenter(); openResetModal();" class="cc-tile cc-tile-amber"><span>🔄</span><span>يوم جديد</span></button>
+            <button type="button" onclick="lockAppNow()" class="cc-tile cc-tile-red"><span>🔒</span><span>قفل التطبيق</span></button>
           </div>
         </div>
       </div>
