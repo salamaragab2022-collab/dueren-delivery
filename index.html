@@ -9,10 +9,10 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <meta name="theme-color" content="#137333" />
+  <meta name="theme-color" content="#0d6e3a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Düren ZU01055" />
 
   <!-- Google Fonts: Cairo & Roboto -->
@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=32" />
-  <script src="./encrypted-data.js?v=32"></script>
-  <script src="./pro-features.js?v=32"></script>
-  <script src="./pro-suite-v2.js?v=32"></script>
-  <script src="./pro-suite-v3.js?v=32"></script>
-  <script src="./pro-field-pack.js?v=32"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=33" />
+  <script src="./encrypted-data.js?v=33"></script>
+  <script src="./pro-features.js?v=33"></script>
+  <script src="./pro-suite-v2.js?v=33"></script>
+  <script src="./pro-suite-v3.js?v=33"></script>
+  <script src="./pro-field-pack.js?v=33"></script>
 
   <style>
     :root {
@@ -961,6 +961,7 @@
         <button type="button" id="proTab_issues" onclick="switchProTab('issues')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">🛡️ المشاكل</button>
         <button type="button" id="proTab_report" onclick="switchProTab('report')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">📊 الساعات والتقرير</button>
         <button type="button" id="proTab_offline" onclick="switchProTab('offline')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">💾 أوفلاين ونسخ</button>
+        <button type="button" id="proTab_dev" onclick="switchProTab('dev')" class="shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border">🛠️ المطوّر</button>
       </div>
 
       <div class="p-3.5 overflow-y-auto flex-1 space-y-3">
@@ -1152,6 +1153,28 @@
           <button type="button" onclick="resetProDataToFactory()" class="w-full py-2 rounded-xl border border-red-300 text-red-600 text-xs font-black">
             ♻️ استعادة قائمة الـ 32 مشترك الأصلية
           </button>
+        </div>
+
+        <!-- TAB 6: DEVELOPER MODE & iOS DIAGNOSTICS -->
+        <div id="proPane_dev" class="hidden space-y-3 text-xs">
+          <div class="p-3 rounded-xl border space-y-1.5" style="background: var(--surface-2); border-color: var(--border);">
+            <div class="font-black text-emerald-400">🛠️ وضع المطوّر — فحص النظام والـ iOS</div>
+            <div id="devDiagSummary" class="font-latin text-[11px] leading-relaxed whitespace-pre-line" dir="ltr"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="refreshDevDiagnostics()" class="py-2.5 rounded-xl bg-blue-600 text-white font-black">🔄 تحديث الفحص</button>
+            <button type="button" onclick="testIosCompassPermission()" class="py-2.5 rounded-xl bg-sky-600 text-white font-black">🧭 تفعيل بوصلة iPhone</button>
+          </div>
+
+          <button type="button" onclick="forceClearPwaCacheAndReload()" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black">
+            🧹 مسح كاش التطبيق بالكامل وإعادة التحميل (تحديث إجباري)
+          </button>
+
+          <div class="p-3 rounded-xl border space-y-1.5" style="background: var(--surface-2); border-color: var(--border);">
+            <div class="font-black text-red-400">🐛 سجل الأخطاء الحية (Error Log):</div>
+            <div id="devErrorLogBox" class="font-latin text-[10px] max-h-36 overflow-y-auto whitespace-pre-wrap" dir="ltr">No errors recorded ✅</div>
+          </div>
         </div>
       </div>
     </div>
@@ -2275,31 +2298,6 @@
         noteEl.textContent = isLtr ? `✉️ ${target.note}` : `⚠️ ${target.note}`;
       } else {
         noteEl.classList.add('hidden');
-      }
-
-      // Sync Uber-style Floating Bottom Map Card
-      const uHnr = document.getElementById('uberHnr');
-      if (uHnr) {
-        uHnr.textContent = target.hnr;
-        uHnr.style.backgroundColor = isLtr ? '#ef4444' : '#10b981';
-        uHnr.style.color = isLtr ? '#ffffff' : '#052e16';
-        document.getElementById('uberStreet').textContent = `${target.street} ${target.hnr}`;
-        document.getElementById('uberSub').textContent = `${target.subscriber} • ${target.prod}`;
-        document.getElementById('uberDist').textContent = document.getElementById('navDistTime').textContent;
-        const doneAll = all.filter((s) => s.done && !s.paused).length;
-        const totAll = all.filter((s) => !s.paused).length;
-        document.getElementById('uberProgMini').textContent = `${doneAll} / ${totAll}`;
-        const uG = document.getElementById('uberGmapsBtn');
-        if (uG) uG.href = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(target.street + ' ' + target.hnr + ', 52353 Düren')}&travelmode=walking`;
-        const uNote = document.getElementById('uberNote');
-        if (uNote) {
-          if (target.note) {
-            uNote.textContent = isLtr ? `✉️ ${target.note}` : `⚠️ ${target.note}`;
-            uNote.classList.remove('hidden');
-          } else {
-            uNote.classList.add('hidden');
-          }
-        }
       }
 
       // Single Clean Google-Maps Blue Route Line ONLY to the Next Target Address
