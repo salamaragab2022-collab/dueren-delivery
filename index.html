@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=43" />
-  <script src="./encrypted-data.js?v=43"></script>
-  <script src="./pro-features.js?v=43"></script>
-  <script src="./pro-suite-v2.js?v=43"></script>
-  <script src="./pro-suite-v3.js?v=43"></script>
-  <script src="./pro-field-pack.js?v=43"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=44" />
+  <script src="./encrypted-data.js?v=44"></script>
+  <script src="./pro-features.js?v=44"></script>
+  <script src="./pro-suite-v2.js?v=44"></script>
+  <script src="./pro-suite-v3.js?v=44"></script>
+  <script src="./pro-field-pack.js?v=44"></script>
 
   <style>
     :root {
@@ -749,21 +749,21 @@
        ========================================================= -->
   <div id="scannerModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-md max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
-      <div class="bg-[#d93025] text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h2 class="text-sm sm:text-base font-black">📷 تصوير جواب أو جريدة إضافية (لليوم فقط)</h2>
+      <div id="scannerHeaderBar" class="bg-[#d93025] text-white px-4 py-3 flex items-center justify-between shrink-0 transition-colors">
+        <h2 id="scannerHeaderTitle" class="text-sm sm:text-base font-black">✉️ معاينة حية — جواب (Brief)</h2>
         <button type="button" onclick="closeScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
       <div class="p-3.5 overflow-y-auto space-y-3">
-        <!-- Item Type Toggle: Letter vs Other Newspaper/Magazine -->
+        <!-- Item Type Toggle: Letter (Red) vs Other Newspaper/Magazine (Purple) -->
         <div class="grid grid-cols-2 gap-2">
-          <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl border-2 border-red-400 bg-red-50/20 text-xs font-black cursor-pointer">
-            <input type="radio" name="tempItemKind" id="kindBriefRadio" value="letter" checked onchange="document.getElementById('extraPaperNameWrap').classList.add('hidden')" class="accent-red-600" />
-            <span>✉️ جواب (Brief)</span>
+          <label id="kindBriefLabel" class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border-2 border-[#d93025] bg-[#d93025] text-white text-xs font-black cursor-pointer transition">
+            <input type="radio" name="tempItemKind" id="kindBriefRadio" value="letter" checked onchange="syncScannerKindUI()" class="hidden" />
+            <span>✉️ جواب (أحمر)</span>
           </label>
-          <label class="flex items-center justify-center gap-1.5 p-2 rounded-xl border-2 border-purple-400 bg-purple-50/20 text-xs font-black cursor-pointer">
-            <input type="radio" name="tempItemKind" id="kindPaperRadio" value="extra_paper" onchange="document.getElementById('extraPaperNameWrap').classList.remove('hidden')" class="accent-purple-600" />
-            <span>🗞️ جريدة/مجلة أخرى</span>
+          <label id="kindPaperLabel" class="flex items-center justify-center gap-1.5 p-2.5 rounded-xl border-2 border-purple-500/60 bg-purple-500/10 text-purple-200 text-xs font-black cursor-pointer transition">
+            <input type="radio" name="tempItemKind" id="kindPaperRadio" value="extra_paper" onchange="syncScannerKindUI()" class="hidden" />
+            <span>🗞️ جريدة (بنفسجي)</span>
           </label>
         </div>
 
@@ -816,12 +816,12 @@
         <!-- Live WebRTC Camera Preview -->
         <div id="liveVideoBox" class="hidden relative rounded-xl overflow-hidden bg-black">
           <video id="liveVideo" autoplay playsinline class="w-full max-h-52 object-cover block"></video>
-          <div class="absolute inset-x-6 inset-y-6 border-2 border-dashed border-amber-400 rounded-lg pointer-events-none flex items-end justify-center pb-1">
-            <span class="text-[11px] font-bold text-amber-300 bg-black/60 px-2 py-0.5 rounded">ضع الاسم والعنوان داخل الإطار</span>
+          <div id="liveFrameGuide" class="absolute inset-x-6 inset-y-6 border-2 border-dashed border-red-400 rounded-lg pointer-events-none flex items-end justify-center pb-1">
+            <span id="liveFrameBadge" class="text-[11px] font-bold text-white bg-[#d93025]/85 px-2.5 py-0.5 rounded-full">✉️ ضع عنوان الجواب داخل الإطار</span>
           </div>
           <div class="flex">
-            <button type="button" onclick="captureFromVideo()" class="flex-1 py-2.5 bg-[#1e8e3e] text-white text-xs font-black">
-              📸 التقاط وقراءة العنوان
+            <button type="button" id="captureFromVideoBtn" onclick="captureFromVideo()" class="flex-1 py-2.5 bg-[#d93025] text-white text-xs font-black transition-colors">
+              📸 التقاط وقراءة الجواب
             </button>
             <button type="button" onclick="toggleScannerTorch()" class="px-3.5 py-2.5 bg-amber-400 text-slate-950 text-xs font-black">
               🔦 فلاش
@@ -2060,14 +2060,17 @@
         }).addTo(map);
 
         m.bindPopup(() => {
+          const isPaper = letter.kind === 'extra_paper';
+          const accent = isPaper ? '#7c3aed' : '#d93025';
+          const typeLabel = isPaper ? `🗞️ ${letter.paperName || 'جريدة إضافية لليوم'}` : '✉️ جواب مؤقت لليوم';
           const gUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(letter.street + ' ' + letter.hnr + ', 52353 Düren')}&travelmode=walking`;
           return `
             <div class="min-w-[215px] p-0.5">
-              <div class="text-xs font-black text-[#d93025]">✉️ جواب مؤقت لليوم</div>
-              <div class="font-latin text-base font-black mt-0.5" dir="ltr" style="text-align:right;">${letter.street} <span class="text-[#d93025]">${letter.hnr}</span></div>
+              <div class="text-xs font-black" style="color:${accent};">${typeLabel}</div>
+              <div class="font-latin text-base font-black mt-0.5" dir="ltr" style="text-align:right;">${letter.street} <span style="color:${accent};">${letter.hnr}</span></div>
               <div class="text-xs mt-0.5 font-semibold">👤 ${letter.subscriber}</div>
               <div class="flex items-center gap-1.5 mt-2.5">
-                <button onclick="toggleTempLetter('${letter.id}')" class="flex-1 py-1.5 px-2.5 rounded-full text-xs font-black text-white ${letter.done ? 'bg-[#1e8e3e]' : 'bg-[#d93025]'}">
+                <button onclick="toggleTempLetter('${letter.id}')" class="flex-1 py-1.5 px-2.5 rounded-full text-xs font-black text-white" style="background:${letter.done ? '#1e8e3e' : accent};">
                   ${letter.done ? 'تم التسليم ✓' : 'تسليم الجواب'}
                 </button>
                 <button onclick="deleteSingleLetter('${letter.id}')" class="py-1.5 px-2.5 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300">🗑️</button>
@@ -2901,6 +2904,41 @@
       });
     }
 
+    function syncScannerKindUI() {
+      const isPaper = !!document.getElementById('kindPaperRadio')?.checked;
+      const wrap = document.getElementById('extraPaperNameWrap');
+      if (wrap) wrap.classList.toggle('hidden', !isPaper);
+
+      const headerBar = document.getElementById('scannerHeaderBar');
+      const headerTitle = document.getElementById('scannerHeaderTitle');
+      const briefLbl = document.getElementById('kindBriefLabel');
+      const paperLbl = document.getElementById('kindPaperLabel');
+      const frame = document.getElementById('liveFrameGuide');
+      const badge = document.getElementById('liveFrameBadge');
+      const capBtn = document.getElementById('captureFromVideoBtn');
+      const addBtn = document.getElementById('addLetterBtn');
+
+      if (isPaper) {
+        if (headerBar) { headerBar.style.backgroundColor = '#7c3aed'; }
+        if (headerTitle) headerTitle.textContent = '🗞️ معاينة حية — جريدة / مجلة إضافية';
+        if (briefLbl) briefLbl.className = 'flex items-center justify-center gap-1.5 p-2.5 rounded-xl border-2 border-red-500/50 bg-red-500/10 text-red-200 text-xs font-black cursor-pointer transition';
+        if (paperLbl) paperLbl.className = 'flex items-center justify-center gap-1.5 p-2.5 rounded-xl border-2 border-[#7c3aed] bg-[#7c3aed] text-white text-xs font-black cursor-pointer shadow transition';
+        if (frame) { frame.classList.remove('border-red-400'); frame.classList.add('border-purple-400'); }
+        if (badge) { badge.textContent = '🗞️ ضع عنوان الجريدة داخل الإطار'; badge.style.backgroundColor = 'rgba(124,58,237,0.9)'; }
+        if (capBtn) { capBtn.style.backgroundColor = '#7c3aed'; capBtn.textContent = '📸 التقاط وقراءة الجريدة'; }
+        if (addBtn) { addBtn.style.backgroundColor = '#7c3aed'; addBtn.textContent = '✓ إضافة الجريدة للخريطة الآن'; }
+      } else {
+        if (headerBar) { headerBar.style.backgroundColor = '#d93025'; }
+        if (headerTitle) headerTitle.textContent = '✉️ معاينة حية — جواب (Brief)';
+        if (briefLbl) briefLbl.className = 'flex items-center justify-center gap-1.5 p-2.5 rounded-xl border-2 border-[#d93025] bg-[#d93025] text-white text-xs font-black cursor-pointer shadow transition';
+        if (paperLbl) paperLbl.className = 'flex items-center justify-center gap-1.5 p-2.5 rounded-xl border-2 border-purple-500/50 bg-purple-500/10 text-purple-200 text-xs font-black cursor-pointer transition';
+        if (frame) { frame.classList.remove('border-purple-400'); frame.classList.add('border-red-400'); }
+        if (badge) { badge.textContent = '✉️ ضع عنوان الجواب داخل الإطار'; badge.style.backgroundColor = 'rgba(217,48,37,0.9)'; }
+        if (capBtn) { capBtn.style.backgroundColor = '#d93025'; capBtn.textContent = '📸 التقاط وقراءة الجواب'; }
+        if (addBtn) { addBtn.style.backgroundColor = '#d93025'; addBtn.textContent = '✓ إضافة الجواب للخريطة الآن'; }
+      }
+    }
+
     function openScannerModal() {
       const modal = document.getElementById('scannerModal');
       modal.classList.remove('hidden');
@@ -2912,6 +2950,7 @@
       document.getElementById('letterNameInput').value = '';
       document.getElementById('letterStreetInput').value = '';
       document.getElementById('letterHnrInput').value = '';
+      syncScannerKindUI();
       // Auto-start live camera preview immediately
       startLiveWebcam();
     }
@@ -3457,7 +3496,7 @@
         coords = await geocodeDuerenAddress(street, hnr);
       }
       btn.disabled = false;
-      btn.textContent = '✓ إضافة الجواب للخريطة الآن';
+      syncScannerKindUI();
 
       if (!coords) {
         if (typeof startTapToPlaceLetter === 'function') {
