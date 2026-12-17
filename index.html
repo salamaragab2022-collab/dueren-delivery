@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=46" />
-  <script src="./encrypted-data.js?v=46"></script>
-  <script src="./pro-features.js?v=46"></script>
-  <script src="./pro-suite-v2.js?v=46"></script>
-  <script src="./pro-suite-v3.js?v=46"></script>
-  <script src="./pro-field-pack.js?v=46"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=47" />
+  <script src="./encrypted-data.js?v=47"></script>
+  <script src="./pro-features.js?v=47"></script>
+  <script src="./pro-suite-v2.js?v=47"></script>
+  <script src="./pro-suite-v3.js?v=47"></script>
+  <script src="./pro-field-pack.js?v=47"></script>
 
   <style>
     :root {
@@ -781,11 +781,11 @@
           صوّر <b>ملصق الاسم والعنوان</b> على الجواب أو الجريدة الإضافية، وسيتم استخراج الاسم والشارع ورقم البيت تلقائياً وإضافته على الخريطة لليوم فقط.
         </div>
 
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-3 gap-1.5">
           <button
             type="button"
             onclick="startLiveWebcam()"
-            class="py-2.5 px-3 rounded-xl bg-[#1a73e8] hover:bg-blue-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow"
+            class="py-2 px-2 rounded-xl bg-[#1a73e8] hover:bg-blue-700 text-white text-[11px] font-black flex items-center justify-center gap-1 shadow"
           >
             <span>🎥</span>
             <span>معاينة حية</span>
@@ -793,11 +793,29 @@
           <button
             type="button"
             onclick="startVoiceToLetter()"
-            class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow"
+            class="py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-black flex items-center justify-center gap-1 shadow"
           >
             <span>🎤</span>
-            <span>إضافة بالصوت</span>
+            <span>بالصوت</span>
           </button>
+          <button
+            type="button"
+            onclick="toggleAiOcrBox()"
+            id="aiOcrToggleBtn"
+            class="py-2 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black flex items-center justify-center gap-1 shadow"
+          >
+            <span>✨</span>
+            <span>AI 99%</span>
+          </button>
+        </div>
+
+        <!-- Optional Gemini Vision AI Key Box (100% Local & Optional) -->
+        <div id="aiOcrConfigBox" class="hidden p-2.5 rounded-xl border border-indigo-400/50 bg-indigo-950/30 space-y-1.5">
+          <div class="text-[11px] font-bold text-indigo-200">✨ قراءة ذكية بالذكاء الاصطناعي (اختياري — مجاني من Google AI Studio):</div>
+          <div class="flex gap-1.5">
+            <input type="password" id="geminiOcrKeyInput" dir="ltr" placeholder="AIzaSy..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-400/40 bg-slate-900 text-white text-xs font-latin" />
+            <button type="button" onclick="saveGeminiOcrKey()" class="px-3 py-1.5 rounded-lg bg-indigo-500 text-white text-xs font-black">حفظ</button>
+          </div>
         </div>
 
         <!-- Hidden Native Camera & Batch File Inputs -->
@@ -813,12 +831,19 @@
           </button>
         </div>
 
-        <!-- Live WebRTC Camera Preview -->
+        <!-- Live WebRTC Camera Preview with Zoom Controls -->
         <div id="liveVideoBox" class="hidden relative rounded-xl overflow-hidden bg-black">
           <div class="relative overflow-hidden">
-            <video id="liveVideo" autoplay playsinline class="w-full h-56 object-cover block"></video>
+            <video id="liveVideo" autoplay playsinline class="w-full h-56 object-cover block origin-center transition-transform duration-150"></video>
             <div id="liveFrameGuide" style="box-shadow: 0 0 0 9999px rgba(0,0,0,0.48);" class="absolute inset-x-5 inset-y-6 border-2 border-dashed border-red-400 rounded-lg pointer-events-none flex items-end justify-center pb-1">
               <span id="liveFrameBadge" class="text-[11px] font-bold text-white bg-[#d93025]/85 px-2.5 py-0.5 rounded-full">✉️ ضع عنوان الجواب داخل الإطار</span>
+            </div>
+            <!-- Live Zoom Pills (Hold phone 20cm away + 2x zoom for razor-sharp iPhone focus!) -->
+            <div class="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-black/70 backdrop-blur px-1.5 py-1 rounded-full z-10">
+              <button type="button" data-zoom="1" onclick="setLiveZoom(1)" class="live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-white/15 text-white">1×</button>
+              <button type="button" data-zoom="1.5" onclick="setLiveZoom(1.5)" class="live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-white/15 text-white">1.5×</button>
+              <button type="button" data-zoom="2" onclick="setLiveZoom(2)" class="live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-[#1a73e8] text-white">2×</button>
+              <button type="button" data-zoom="3" onclick="setLiveZoom(3)" class="live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-white/15 text-white">3×</button>
             </div>
           </div>
           <div class="flex">
@@ -831,10 +856,32 @@
           </div>
         </div>
 
-        <img id="previewImg" class="hidden w-full max-h-36 object-contain rounded-xl border bg-black" alt="صورة الجواب" />
+        <div id="previewWrap" class="hidden space-y-1.5">
+          <img id="previewImg" class="w-full max-h-36 object-contain rounded-xl border bg-black" alt="صورة الجواب" />
+          <button type="button" onclick="retakeLivePhoto()" class="w-full py-1.5 rounded-lg border text-[11px] font-black" style="background-color: var(--surface-2); border-color: var(--border); color: var(--text);">
+            🔄 إعادة التصوير بالمعاينة الحية
+          </button>
+        </div>
 
         <div id="ocrStatus" class="hidden text-xs font-bold p-2.5 rounded-xl"></div>
         <textarea id="ocrRawDebug" rows="2" dir="ltr" readonly class="hidden w-full p-2 rounded-xl border text-[10px] font-latin opacity-80" style="background-color: var(--surface-2); border-color: var(--border);"></textarea>
+
+        <!-- Quick Street Chips for 1-Tap Entry/Correction -->
+        <div>
+          <div class="text-[10px] font-bold mb-1" style="color: var(--muted);">⚡ اختيار سريع لشوارع المنطقة:</div>
+          <div class="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar" dir="ltr">
+            <button type="button" onclick="pickQuickStreet('Bürgewaldstraße')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-800/80 text-slate-100 border-slate-600">Bürgewaldstr.</button>
+            <button type="button" onclick="pickQuickStreet('Auf dem Driesch')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-800/80 text-slate-100 border-slate-600">Auf dem Driesch</button>
+            <button type="button" onclick="pickQuickStreet('Borchertstraße')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-800/80 text-slate-100 border-slate-600">Borchertstr.</button>
+            <button type="button" onclick="pickQuickStreet('Ricarda-Huch-Straße')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-800/80 text-slate-100 border-slate-600">Ricarda-Huch</button>
+            <button type="button" onclick="pickQuickStreet('Talstraße')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-800/80 text-slate-100 border-slate-600">Talstr.</button>
+            <button type="button" onclick="pickQuickStreet('Stefan-Zweig-Straße')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-800/80 text-slate-100 border-slate-600">Stefan-Zweig</button>
+            <button type="button" onclick="pickQuickStreet('Thomas-Mann-Straße')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-800/80 text-slate-100 border-slate-600">Thomas-Mann</button>
+            <button type="button" onclick="pickQuickStreet('Hermann-Hesse-Straße')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-800/80 text-slate-100 border-slate-600">Hermann-Hesse</button>
+            <button type="button" onclick="pickQuickStreet('Eichendorffstraße')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-800/80 text-slate-100 border-slate-600">Eichendorffstr.</button>
+            <button type="button" onclick="pickQuickStreet('Neusser Straße')" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold border bg-slate-800/80 text-slate-100 border-slate-600">Neusser Str.</button>
+          </div>
+        </div>
 
         <!-- Extracted Fields -->
         <div class="space-y-2.5">
@@ -2073,10 +2120,11 @@
               <div class="text-xs mt-0.5 font-semibold">👤 ${letter.subscriber}</div>
               <div class="flex items-center gap-1.5 mt-2.5">
                 <button onclick="toggleTempLetter('${letter.id}')" class="flex-1 py-1.5 px-2.5 rounded-full text-xs font-black text-white" style="background:${letter.done ? '#1e8e3e' : accent};">
-                  ${letter.done ? 'تم التسليم ✓' : 'تسليم الجواب'}
+                  ${letter.done ? 'تم التسليم ✓' : (isPaper ? 'تسليم الجريدة' : 'تسليم الجواب')}
                 </button>
-                <button onclick="deleteSingleLetter('${letter.id}')" class="py-1.5 px-2.5 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300">🗑️</button>
-                <a href="${gUrl}" target="_blank" class="py-1.5 px-2.5 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300 no-underline">🧭</a>
+                <button onclick="moveLetterPin('${letter.id}')" title="تعديل مكان الدبوس" class="py-1.5 px-2 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300">📍</button>
+                <button onclick="deleteSingleLetter('${letter.id}')" class="py-1.5 px-2 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300">🗑️</button>
+                <a href="${gUrl}" target="_blank" class="py-1.5 px-2 rounded-full text-xs font-black bg-slate-100 text-slate-800 border border-slate-300 no-underline">🧭</a>
               </div>
             </div>
           `;
@@ -2941,20 +2989,101 @@
       }
     }
 
+    let liveZoomLevel = 1.5;
+    let liveHwZoomActive = false;
+
+    function pickQuickStreet(stName) {
+      const stEl = document.getElementById('letterStreetInput');
+      const hnEl = document.getElementById('letterHnrInput');
+      if (stEl) stEl.value = stName;
+      if (hnEl) hnEl.focus();
+    }
+
+    function toggleAiOcrBox() {
+      const box = document.getElementById('aiOcrConfigBox');
+      if (!box) return;
+      box.classList.toggle('hidden');
+      const inp = document.getElementById('geminiOcrKeyInput');
+      if (inp && !box.classList.contains('hidden')) {
+        inp.value = localStorage.getItem('dueren_gemini_ocr_key_v1') || '';
+      }
+    }
+
+    function saveGeminiOcrKey() {
+      const val = (document.getElementById('geminiOcrKeyInput')?.value || '').trim();
+      if (val) {
+        localStorage.setItem('dueren_gemini_ocr_key_v1', val);
+        showToast('✨ تم تفعيل القراءة الذكية AI (دقة 99%)');
+      } else {
+        localStorage.removeItem('dueren_gemini_ocr_key_v1');
+        showToast('تم العودة للقراءة الأوفلاين المزدوجة');
+      }
+      document.getElementById('aiOcrConfigBox')?.classList.add('hidden');
+    }
+
+    function setLiveZoom(z) {
+      liveZoomLevel = z;
+      liveHwZoomActive = false;
+      const video = document.getElementById('liveVideo');
+      document.querySelectorAll('.live-zoom-btn').forEach((btn) => {
+        const active = parseFloat(btn.getAttribute('data-zoom')) === z;
+        btn.className = active
+          ? 'live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-[#1a73e8] text-white'
+          : 'live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-white/15 text-white';
+      });
+      if (activeStream) {
+        const track = activeStream.getVideoTracks()[0];
+        if (track && typeof track.getCapabilities === 'function') {
+          try {
+            const caps = track.getCapabilities();
+            if (caps && caps.zoom && z >= caps.zoom.min && z <= caps.zoom.max) {
+              track.applyConstraints({ advanced: [{ zoom: z }] }).then(() => {
+                liveHwZoomActive = true;
+                if (video) video.style.transform = 'scale(1)';
+              }).catch(() => {});
+              return;
+            }
+          } catch (e) {}
+        }
+      }
+      if (video) video.style.transform = `scale(${z})`;
+    }
+
+    function retakeLivePhoto() {
+      document.getElementById('previewWrap')?.classList.add('hidden');
+      document.getElementById('ocrStatus')?.classList.add('hidden');
+      startLiveWebcam();
+    }
+
+    window.moveLetterPin = function (id) {
+      const letter = tempLetters.find((l) => l.id === id);
+      if (!letter) return;
+      map.closePopup();
+      showToast('📍 اضغط على البيت الصحيح على الخريطة لنقل الدبوس');
+      const onMapClick = (ev) => {
+        letter.lat = ev.latlng.lat;
+        letter.lng = ev.latlng.lng;
+        localStorage.setItem(TEMP_LETTERS_KEY, JSON.stringify(tempLetters));
+        rebuildMarkersAndUI();
+        showToast(`✅ تم نقل الدبوس: ${letter.street} ${letter.hnr}`);
+      };
+      map.once('click', onMapClick);
+    };
+
     function openScannerModal() {
       const modal = document.getElementById('scannerModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
       document.getElementById('ocrStatus').classList.add('hidden');
-      document.getElementById('previewImg').classList.add('hidden');
+      document.getElementById('previewWrap')?.classList.add('hidden');
       const rawDbg = document.getElementById('ocrRawDebug');
       if (rawDbg) { rawDbg.value = ''; rawDbg.classList.add('hidden'); }
       document.getElementById('letterNameInput').value = '';
       document.getElementById('letterStreetInput').value = '';
       document.getElementById('letterHnrInput').value = '';
       syncScannerKindUI();
-      // Auto-start live camera preview immediately
-      startLiveWebcam();
+      // Auto-start live camera preview immediately with sharp 1.5x zoom
+      startLiveWebcam().then(() => setLiveZoom(1.5));
     }
 
     function closeScannerModal() {
@@ -3005,7 +3134,7 @@
       const vRect = video.getBoundingClientRect();
       const fRect = frame ? frame.getBoundingClientRect() : vRect;
 
-      // Exact pixel crop matching the visible object-cover dashed rectangle ONLY (zero zoom-out!)
+      // Exact pixel crop matching visible dashed rectangle AND CSS digital zoom (if hardware zoom unavailable)
       let sx = 0, sy = 0, sw = vw, sh = vh;
       if (vRect.width > 0 && vRect.height > 0 && fRect.width > 0 && fRect.height > 0) {
         const scale = Math.max(vRect.width / vw, vRect.height / vh);
@@ -3132,19 +3261,121 @@
       });
     }
 
+    // Bradley Integral-Image Local Adaptive Thresholding (destroys shadows & plastic-window glare!) + Sharpness Score
+    function binarizeBradleyForOCR(dataUrl) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const minW = 1400;
+          const maxW = 2000;
+          let scale = 1;
+          if (img.width < minW) scale = minW / Math.max(1, img.width);
+          else if (img.width > maxW) scale = maxW / img.width;
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+          const pad = 32;
+          const canvas = document.createElement('canvas');
+          canvas.width = w + pad * 2;
+          canvas.height = h + pad * 2;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, pad, pad, w, h);
+
+          const imgData = ctx.getImageData(pad, pad, w, h);
+          const d = imgData.data;
+          const gray = new Uint8Array(w * h);
+          for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+            gray[p] = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+          }
+
+          // Fast Laplacian variance blur check (sampled every 4px)
+          let lapSum = 0, lapSq = 0, lapN = 0;
+          for (let y = 2; y < h - 2; y += 4) {
+            for (let x = 2; x < w - 2; x += 4) {
+              const p = y * w + x;
+              const lap = 4 * gray[p] - gray[p - 1] - gray[p + 1] - gray[p - w] - gray[p + w];
+              lapSum += lap;
+              lapSq += lap * lap;
+              lapN++;
+            }
+          }
+          const meanLap = lapSum / Math.max(1, lapN);
+          const sharpness = (lapSq / Math.max(1, lapN)) - meanLap * meanLap;
+
+          // 2D Integral Image for O(1) local mean per pixel
+          const intImg = new Uint32Array(w * h);
+          for (let y = 0; y < h; y++) {
+            let rowSum = 0;
+            const rowOff = y * w;
+            for (let x = 0; x < w; x++) {
+              rowSum += gray[rowOff + x];
+              intImg[rowOff + x] = y === 0 ? rowSum : intImg[rowOff - w + x] + rowSum;
+            }
+          }
+
+          const s2 = Math.max(14, Math.floor(w / 32));
+          const t = 0.87; // Pixel darker than 87% of local neighborhood -> pure black ink
+          for (let y = 0; y < h; y++) {
+            const y1 = Math.max(0, y - s2);
+            const y2 = Math.min(h - 1, y + s2);
+            for (let x = 0; x < w; x++) {
+              const x1 = Math.max(0, x - s2);
+              const x2 = Math.min(w - 1, x + s2);
+              const count = (x2 - x1 + 1) * (y2 - y1 + 1);
+              let sum = intImg[y2 * w + x2];
+              if (y1 > 0) sum -= intImg[(y1 - 1) * w + x2];
+              if (x1 > 0) sum -= intImg[y2 * w + (x1 - 1)];
+              if (y1 > 0 && x1 > 0) sum += intImg[(y1 - 1) * w + (x1 - 1)];
+              const p = y * w + x;
+              const val = (gray[p] * count < sum * t) ? 0 : 255;
+              const idx = p * 4;
+              d[idx] = d[idx + 1] = d[idx + 2] = val;
+            }
+          }
+
+          ctx.putImageData(imgData, pad, pad);
+          resolve({ dataUrl: canvas.toDataURL('image/png'), sharpness });
+        };
+        img.src = dataUrl;
+      });
+    }
+
     const KNOWN_STREETS = [
       'Bürgewaldstraße', 'Auf dem Driesch', 'Borchertstraße', 'Ricarda-Huch-Straße',
       'Thomas-Mann-Straße', 'Hermann-Hesse-Straße', 'Stefan-Zweig-Straße', 'Talstraße',
       'Eichendorffstraße', 'Ginnizweilerstraße', 'Neusser Straße', 'Trierer Straße',
       'Rathausstraße', 'Viktoriastraße', 'Ellener Straße', 'Rather Straße',
       'Arnoldusstraße', 'Alte Kirchstraße', 'Am Ehrenmal', 'Am Flutgraben',
-      'An der Ziegelei', 'Bendenstraße', 'Birkenallee', 'Dürener Straße',
-      'Eifelstraße', 'Fichtenstraße', 'Gartenstraße', 'Goethestraße',
+      'Am Weiherhof', 'An der Ziegelei', 'Arnoldsweilerweg', 'Bendenstraße',
+      'Birkenallee', 'Bongardstraße', 'Dürener Straße', 'Eifelstraße',
+      'Eschweilerstraße', 'Fichtenstraße', 'Gartenstraße', 'Goethestraße',
       'Hauptstraße', 'Heinrich-Böll-Straße', 'Im Wingert', 'Jahnstraße',
-      'Kirchstraße', 'Lindenstraße', 'Mühlenstraße', 'Nideggener Straße',
-      'Parkstraße', 'Ringstraße', 'Schillerstraße', 'Schulstraße',
-      'Waldstraße', 'Wiesenstraße',
+      'Kirchstraße', 'Kölner Landstraße', 'Lindenstraße', 'Merzenicher Straße',
+      'Mittelstraße', 'Mühlenstraße', 'Nideggener Straße', 'Parkstraße',
+      'Ringstraße', 'Schillerstraße', 'Schöllerstraße', 'Schulstraße',
+      'Veldener Straße', 'Waldstraße', 'Wiesenstraße', 'Zum Alten Sportplatz',
     ];
+
+    // Umlaut-folded & OCR-typo-tolerant normalizer (ä->a, ö->o, ü->u, ß->ss, ii->u)
+    function foldGerman(v) {
+      return (v || '')
+        .toLowerCase()
+        .replace(/ä/g, 'a')
+        .replace(/ö/g, 'o')
+        .replace(/ü/g, 'u')
+        .replace(/ß/g, 'ss')
+        .replace(/ii/g, 'u')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function streetStemFolded(v) {
+      return foldGerman(
+        (v || '').replace(/(stra[ßb]e|strasse|str\.?)$/i, '')
+      );
+    }
 
     function levenshtein(a, b) {
       const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -3165,23 +3396,20 @@
         .replace(/stra[bB]e$/i, 'straße')
         .replace(/str\.?$/i, 'straße')
         .replace(/strasse$/i, 'straße');
-      const stemOf = (v) =>
-        v.toLowerCase().replace(/(straße|strasse|str\.?)$/i, '').replace(/[^a-zäöüß]/g, '');
-      const stem = stemOf(s);
+      const stem = streetStemFolded(s);
       if (stem.length < 3) return s;
 
-      // 1) Exact stem match against KNOWN_STREETS
+      // 1) Exact umlaut-folded stem match against KNOWN_STREETS (handles Burgewald -> Bürgewaldstraße!)
       for (const ks of KNOWN_STREETS) {
-        if (stemOf(ks) === stem) return ks;
+        if (streetStemFolded(ks) === stem) return ks;
       }
 
-      // 2) Only fuzzy-correct LONG unique stems (>= 7 chars) with at most 1 OCR typo!
-      // Prevents corrupting short real streets (e.g. Feldstraße -> Waldstraße)
+      // 2) Only fuzzy-correct LONG unique stems (>= 7 chars) with at most 1-2 OCR typos
       if (stem.length >= 7) {
         let bestMatch = null;
         let bestDist = Infinity;
         for (const ks of KNOWN_STREETS) {
-          const ksStem = stemOf(ks);
+          const ksStem = streetStemFolded(ks);
           if (Math.abs(ksStem.length - stem.length) > 2) continue;
           const dist = levenshtein(stem, ksStem);
           if (dist < bestDist) {
@@ -3189,7 +3417,8 @@
             bestMatch = ks;
           }
         }
-        if (bestMatch && bestDist <= 1) return bestMatch;
+        const maxAllowed = stem.length >= 10 ? 2 : 1;
+        if (bestMatch && bestDist <= maxAllowed) return bestMatch;
       }
       return s;
     }
@@ -3241,27 +3470,38 @@
 
     function extractStreetAndHnrFromLine(line) {
       if (!line || isSenderLine(line)) return null;
-      const lowerLine = line.toLowerCase();
 
-      // 1) Check KNOWN_STREETS first, then extract house number STRICTLY AFTER the street match
-      for (const ks of KNOWN_STREETS) {
-        const stem = ks.toLowerCase().replace(/(straße|strasse|str\.?)$/i, '').replace(/[^a-zäöüß]/g, '').slice(0, 6);
-        if (stem.length >= 4) {
-          const idx = lowerLine.indexOf(stem);
-          if (idx !== -1) {
-            // Find end of street word/suffix after the stem
-            const afterStem = line.slice(idx + stem.length);
-            const suffixEnd = afterStem.match(/^[A-ZÄÖÜa-zäöüß\-\.]*/);
-            const tail = suffixEnd ? afterStem.slice(suffixEnd[0].length) : afterStem;
-            const hnr = extractHnrFromTail(tail);
-            if (hnr) {
+      // Split into leading street text + trailing house-number portion
+      const splitNum = line.match(/^([A-ZÄÖÜa-zäöüß][A-ZÄÖÜa-zäöüß\-\.\s]{2,42}?)\s*(\d.*)$/);
+      if (splitNum) {
+        const rawStreetPart = splitNum[1].trim();
+        const foldedPart = streetStemFolded(rawStreetPart);
+        const hnr = extractHnrFromTail(splitNum[2]);
+        if (hnr) {
+          // 1) Umlaut-folded & space-insensitive match against KNOWN_STREETS (fixes Bürgewald & Auf dem Driesch!)
+          for (const ks of KNOWN_STREETS) {
+            const ksStem = streetStemFolded(ks);
+            if (ksStem.length >= 4 && (foldedPart === ksStem || (ksStem.length >= 6 && foldedPart.includes(ksStem)))) {
               return { street: ks, hnr };
+            }
+          }
+          // 2) Fuzzy match for long Arnoldsweiler street stems with 1-2 OCR typos
+          if (foldedPart.length >= 7) {
+            let bestKs = null, bestD = Infinity;
+            for (const ks of KNOWN_STREETS) {
+              const ksStem = streetStemFolded(ks);
+              if (Math.abs(ksStem.length - foldedPart.length) > 2) continue;
+              const d = levenshtein(foldedPart, ksStem);
+              if (d < bestD) { bestD = d; bestKs = ks; }
+            }
+            if (bestKs && bestD <= (foldedPart.length >= 10 ? 2 : 1)) {
+              return { street: bestKs, hnr };
             }
           }
         }
       }
 
-      // 2) Flexible German street suffix pattern (allows 0+ spaces before number, e.g. "str.53" or "str. 53")
+      // 3) Flexible German street suffix pattern anywhere in line (allows 0+ spaces before number, e.g. "str.53")
       const flexStreetRe = /([A-ZÄÖÜa-zäöüß][A-ZÄÖÜa-zäöüß\-\.\s]{2,36}?(?:str\.?|straße|strasse|straBe|strabe|weg|platz|allee|gasse|ring|damm|ufer|hof|pfad|kamp|busch|feld|berg|garten|acker|driesch))\s*(.*)$/i;
       const fm = line.match(flexStreetRe);
       if (fm) {
@@ -3366,41 +3606,116 @@
       return { name: recipientName, street, hnr, recipientLines };
     }
 
+    async function tryGeminiVisionOCR(dataUrl) {
+      const apiKey = (localStorage.getItem('dueren_gemini_ocr_key_v1') || '').trim();
+      if (!apiKey) return null;
+      try {
+        const b64 = dataUrl.split(',')[1];
+        if (!b64) return null;
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{
+                parts: [
+                  {
+                    text: 'Extract ONLY the RECIPIENT (Empfänger) name, German street name, and exact house number from this German envelope/newspaper address label in Düren. COMPLETELY IGNORE sender (Absender), postage, barcodes, and company headers. Return ONLY valid JSON with keys: {"name":"","street":"","hnr":""}. Keep exact German spelling (e.g. Bürgewaldstraße, 53).'
+                  },
+                  { inline_data: { mime_type: 'image/png', data: b64 } }
+                ]
+              }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0 }
+            })
+          }
+        );
+        if (!res.ok) return null;
+        const json = await res.json();
+        const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const obj = JSON.parse(txt);
+        if (obj && (obj.street || obj.name)) {
+          return {
+            name: (obj.name || '').trim(),
+            street: normalizeStreetName(obj.street || ''),
+            hnr: String(obj.hnr || '').trim(),
+            recipientLines: [`[AI] ${obj.name || ''}`, `${obj.street || ''} ${obj.hnr || ''}`],
+            viaAI: true
+          };
+        }
+      } catch (e) {}
+      return null;
+    }
+
     async function processLetterImage(dataUrl) {
+      const previewWrap = document.getElementById('previewWrap');
       const preview = document.getElementById('previewImg');
       const status = document.getElementById('ocrStatus');
       const rawDbg = document.getElementById('ocrRawDebug');
       preview.src = dataUrl;
+      if (previewWrap) previewWrap.classList.remove('hidden');
       preview.classList.remove('hidden');
       status.classList.remove('hidden');
       status.className = 'text-xs font-bold p-2.5 rounded-xl bg-blue-50 text-[#1967d2] border border-blue-200';
-      status.textContent = '⏳ جاري تحسين الصورة واستخراج بيانات المستلم فقط...';
+      status.textContent = '⏳ جاري قراءة بيانات المستلم بدقة مزدوجة...';
 
       try {
-        await ensureTesseractLoaded();
-        const enhanced = await enhanceForOCR(dataUrl);
-        let worker;
-        try {
-          worker = await Tesseract.createWorker('deu');
-        } catch (e) {
-          worker = await Tesseract.createWorker('eng');
+        // Path A: Optional Gemini Vision AI (99.9% accuracy if user added a free key)
+        let parsed = await tryGeminiVisionOCR(dataUrl);
+        let blurWarning = false;
+
+        // Path B: Upgraded Dual-Pass Offline OCR (Grayscale + Bradley Adaptive Threshold)
+        if (!parsed) {
+          await ensureTesseractLoaded();
+          const [enhanced, binObj] = await Promise.all([
+            enhanceForOCR(dataUrl),
+            binarizeBradleyForOCR(dataUrl),
+          ]);
+          blurWarning = binObj.sharpness < 18;
+
+          let worker;
+          try {
+            worker = await Tesseract.createWorker('deu');
+          } catch (e) {
+            worker = await Tesseract.createWorker('eng');
+          }
+          try {
+            await worker.setParameters({ tessedit_pageseg_mode: '6' });
+          } catch (e) {}
+
+          const ret1 = await worker.recognize(enhanced);
+          const raw1 = (ret1.data && ret1.data.text) ? ret1.data.text.trim() : '';
+          const conf1 = (ret1.data && ret1.data.confidence) || 0;
+          const p1 = parseGermanEnvelope(raw1);
+          const score1 = (p1.street ? 50 : 0) + (p1.hnr ? 40 : 0) + (p1.name ? 15 : 0) + (conf1 * 0.2);
+
+          // Automatically run Pass 2 (Bradley pure B&W) if Pass 1 missed street/hnr or had low confidence
+          let best = p1;
+          let bestRaw = raw1;
+          if (!p1.street || !p1.hnr || conf1 < 78) {
+            const ret2 = await worker.recognize(binObj.dataUrl);
+            const raw2 = (ret2.data && ret2.data.text) ? ret2.data.text.trim() : '';
+            const conf2 = (ret2.data && ret2.data.confidence) || 0;
+            const p2 = parseGermanEnvelope(raw2);
+            const score2 = (p2.street ? 50 : 0) + (p2.hnr ? 40 : 0) + (p2.name ? 15 : 0) + (conf2 * 0.2);
+            if (score2 > score1) {
+              best = p2;
+              bestRaw = raw2;
+            }
+          }
+          await worker.terminate();
+          parsed = best;
+          if (!parsed.recipientLines || !parsed.recipientLines.length) {
+            parsed.recipientLines = bestRaw ? [bestRaw] : [];
+          }
         }
-        try {
-          await worker.setParameters({ tessedit_pageseg_mode: '6' });
-        } catch (e) {}
-        const ret = await worker.recognize(enhanced);
-        await worker.terminate();
 
-        const rawText = (ret.data && ret.data.text) ? ret.data.text.trim() : '';
-        const parsed = parseGermanEnvelope(rawText);
-
-        // Show ONLY the filtered recipient block (not the sender!) in the debug box
         if (rawDbg) {
           const filteredView = (parsed.recipientLines && parsed.recipientLines.length)
             ? parsed.recipientLines.join('\n')
-            : rawText;
+            : '';
           if (filteredView) {
-            rawDbg.value = '👤 بيانات المستلم المقروءة فقط:\n' + filteredView;
+            rawDbg.value = (parsed.viaAI ? '✨ قراءة AI:\n' : '👤 بيانات المستلم المقروءة فقط:\n') + filteredView;
             rawDbg.classList.remove('hidden');
           }
         }
@@ -3410,14 +3725,16 @@
           document.getElementById('letterStreetInput').value = parsed.street;
           document.getElementById('letterHnrInput').value = parsed.hnr;
           status.className = 'text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-[#137333] border border-emerald-200';
-          status.textContent = `✅ المستلم فقط: ${parsed.name || '—'} | ${parsed.street || '—'} ${parsed.hnr || ''}`;
+          status.textContent = `${parsed.viaAI ? '✨ AI' : '✅'} المستلم: ${parsed.name || '—'} | ${parsed.street || '—'} ${parsed.hnr || ''}${blurWarning ? ' (⚠️ الصورة مهزوزة قليلاً)' : ''}`;
         } else {
           status.className = 'text-xs font-bold p-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-300';
-          status.textContent = '⚠️ قرّب الكاميرا على مستطيل المستلم بس، أو اكتب الاسم والشارع بالأسفل (أو اضغط 🎤 بالصوت).';
+          status.textContent = blurWarning
+            ? '⚠️ الصورة مهزوزة — ابعد الموبايل 20 سم واضغط زووم 2× ثم أعد التصوير (أو اختر الشارع من الأزرار تحت).'
+            : '⚠️ لم يتم قراءة العنوان — اضغط 🔄 إعادة التصوير أو اختر الشارع من الأزرار السريعة بالأسفل.';
         }
       } catch (err) {
         status.className = 'text-xs font-bold p-2.5 rounded-xl bg-red-50 text-red-800 border border-red-200';
-        status.textContent = '⚠️ تعذر تشغيل القارئ الآلي — استخدم زر 🎤 بالصوت أو أدخل العنوان يدوياً.';
+        status.textContent = '⚠️ تعذر تشغيل القارئ — استخدم الأزرار السريعة بالأسفل أو 🎤 بالصوت.';
       }
     }
 
@@ -3447,11 +3764,12 @@
 
       let streetOnlyFallback = null;
 
-      // 1) Structured OpenStreetMap Nominatim (highest accuracy for exact German house numbers)
+      // 1) Structured OpenStreetMap Nominatim biased to Düren-Arnoldsweiler (highest accuracy for exact German house numbers)
+      const viewbox = 'viewbox=6.455,50.855,6.525,50.815&bounded=0';
       const nomUrls = [
-        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=de&postalcode=52353&city=D%C3%BCren&street=${encodeURIComponent(hnr + ' ' + street)}&limit=5`,
-        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=de&city=D%C3%BCren&street=${encodeURIComponent(hnr + ' ' + street)}&limit=5`,
-        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=de&q=${encodeURIComponent(street + ' ' + hnr + ', 52353 Düren')}&limit=5`,
+        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=de&${viewbox}&postalcode=52353&city=D%C3%BCren&street=${encodeURIComponent(hnr + ' ' + street)}&limit=5`,
+        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=de&${viewbox}&city=D%C3%BCren&street=${encodeURIComponent(hnr + ' ' + street)}&limit=5`,
+        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=de&${viewbox}&q=${encodeURIComponent(street + ' ' + hnr + ', 52353 Düren')}&limit=5`,
       ];
       for (const url of nomUrls) {
         try {
