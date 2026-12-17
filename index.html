@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=42" />
-  <script src="./encrypted-data.js?v=42"></script>
-  <script src="./pro-features.js?v=42"></script>
-  <script src="./pro-suite-v2.js?v=42"></script>
-  <script src="./pro-suite-v3.js?v=42"></script>
-  <script src="./pro-field-pack.js?v=42"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=43" />
+  <script src="./encrypted-data.js?v=43"></script>
+  <script src="./pro-features.js?v=43"></script>
+  <script src="./pro-suite-v2.js?v=43"></script>
+  <script src="./pro-suite-v3.js?v=43"></script>
+  <script src="./pro-field-pack.js?v=43"></script>
 
   <style>
     :root {
@@ -784,28 +784,11 @@
         <div class="grid grid-cols-2 gap-2">
           <button
             type="button"
-            onclick="triggerNativeCamera()"
-            class="py-2.5 px-3 rounded-xl bg-[#1a73e8] hover:bg-blue-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow"
-          >
-            <span>📸</span>
-            <span>كاميرا الهاتف</span>
-          </button>
-          <button
-            type="button"
             onclick="startLiveWebcam()"
-            style="background-color: var(--surface-2); border-color: var(--border);"
-            class="py-2.5 px-3 rounded-xl border text-xs font-black flex items-center justify-center gap-1.5"
+            class="py-2.5 px-3 rounded-xl bg-[#1a73e8] hover:bg-blue-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow"
           >
             <span>🎥</span>
             <span>معاينة حية</span>
-          </button>
-          <button
-            type="button"
-            onclick="document.getElementById('batchCamInput').click()"
-            class="py-2.5 px-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-black flex items-center justify-center gap-1.5 shadow"
-          >
-            <span>📚</span>
-            <span>مسح متتالي (دفعة)</span>
           </button>
           <button
             type="button"
@@ -2924,9 +2907,13 @@
       modal.classList.add('flex');
       document.getElementById('ocrStatus').classList.add('hidden');
       document.getElementById('previewImg').classList.add('hidden');
+      const rawDbg = document.getElementById('ocrRawDebug');
+      if (rawDbg) { rawDbg.value = ''; rawDbg.classList.add('hidden'); }
       document.getElementById('letterNameInput').value = '';
       document.getElementById('letterStreetInput').value = '';
       document.getElementById('letterHnrInput').value = '';
+      // Auto-start live camera preview immediately
+      startLiveWebcam();
     }
 
     function closeScannerModal() {
@@ -2944,17 +2931,20 @@
     async function startLiveWebcam() {
       const box = document.getElementById('liveVideoBox');
       const video = document.getElementById('liveVideo');
+      if (activeStream) {
+        box.classList.remove('hidden');
+        return;
+      }
       try {
         activeStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false,
         });
         window.activeStream = activeStream;
         video.srcObject = activeStream;
         box.classList.remove('hidden');
       } catch (err) {
-        showToast('📸 سيتم فتح كاميرا الهاتف مباشرة...');
-        triggerNativeCamera();
+        showToast('⚠️ يرجى السماح بصلاحية الكاميرا للمعاينة الحية');
       }
     }
 
