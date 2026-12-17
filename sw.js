@@ -1,6 +1,6 @@
-const APP_CACHE = 'dueren-zu01055-app-v46';
-const TILE_CACHE = 'dueren-zu01055-tiles-v46';
-const RUNTIME_CACHE = 'dueren-zu01055-runtime-v46';
+const APP_CACHE = 'dueren-zu01055-app-v47';
+const TILE_CACHE = 'dueren-zu01055-tiles-v47';
+const RUNTIME_CACHE = 'dueren-zu01055-runtime-v47';
 const MAX_TILES = 600;
 
 const CORE_ASSETS = [
@@ -61,8 +61,13 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Skip geocoding APIs from caching so searches stay fresh
-  if (url.hostname.includes('photon.komoot.io') || url.hostname.includes('nominatim.openstreetmap.org')) {
+  // Skip geocoding, routing, and AI Vision APIs from caching so results stay fresh
+  if (
+    url.hostname.includes('photon.komoot.io') ||
+    url.hostname.includes('nominatim.openstreetmap.org') ||
+    url.hostname.includes('routing.openstreetmap.de') ||
+    url.hostname.includes('generativelanguage.googleapis.com')
+  ) {
     return;
   }
 
