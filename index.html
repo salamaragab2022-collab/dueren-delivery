@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=30" />
-  <script src="./encrypted-data.js?v=30"></script>
-  <script src="./pro-features.js?v=30"></script>
-  <script src="./pro-suite-v2.js?v=30"></script>
-  <script src="./pro-suite-v3.js?v=30"></script>
-  <script src="./pro-field-pack.js?v=30"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=31" />
+  <script src="./encrypted-data.js?v=31"></script>
+  <script src="./pro-features.js?v=31"></script>
+  <script src="./pro-suite-v2.js?v=31"></script>
+  <script src="./pro-suite-v3.js?v=31"></script>
+  <script src="./pro-field-pack.js?v=31"></script>
 
   <style>
     :root {
@@ -469,245 +469,66 @@
         </div>
       </div>
 
-      <!-- Top Floating Google Maps Action Pills (Collapsible on Mobile for 85% Unobstructed Map) -->
-      <div id="topMapToolbar" class="absolute top-2.5 left-2.5 right-2.5 z-[900] flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-        <button
-          type="button"
-          onclick="openScannerModal()"
-          class="shrink-0 bg-[#d93025] hover:bg-red-700 active:scale-95 text-white border border-red-800 rounded-full px-3.5 py-1.5 text-xs font-black shadow-md flex items-center gap-1.5 transition"
-        >
-          <span>📷</span>
-          <span id="lblScanLetter">تصوير جواب</span>
-        </button>
+      <!-- Clean 3-Pill Map Header (All 18+ Tools Neatly Organized inside Control Center!) -->
+      <div id="topMapToolbar" class="absolute top-2.5 left-2.5 right-2.5 z-[900] flex items-center justify-between gap-1.5 pointer-events-none">
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+          <button
+            type="button"
+            onclick="openControlCenter()"
+            class="shrink-0 bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white border-2 border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-black shadow-xl flex items-center gap-1.5 transition"
+          >
+            <span>☰</span>
+            <span>الإعدادات والتحكم</span>
+          </button>
 
-        <button
-          type="button"
-          onclick="openSheetScannerModal()"
-          class="shrink-0 bg-purple-700 hover:bg-purple-800 active:scale-95 text-white border border-purple-900 rounded-full px-3.5 py-1.5 text-xs font-black shadow-md flex items-center gap-1.5 transition"
-          title="تصوير ورقتي التغييرات اليومية (Änderungsliste)"
-        >
-          <span>📄</span>
-          <span id="lblSheetScan">ورقة التغييرات</span>
-        </button>
+          <button
+            type="button"
+            onclick="openScannerModal()"
+            class="shrink-0 bg-[#d93025] hover:bg-red-700 active:scale-95 text-white border border-red-800 rounded-full px-3 py-1.5 text-xs font-black shadow-lg flex items-center gap-1 transition"
+          >
+            <span>📷</span>
+            <span id="lblScanLetter">مسح</span>
+          </button>
 
-        <button
-          type="button"
-          id="travelModePill"
-          onclick="cycleTravelMode()"
-          class="shrink-0 bg-teal-600 text-white border border-teal-700 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition active:scale-95"
-          title="تغيير وضع الحركة (مشي / عجلة / سيارة)"
-        >
-          <span>🚶</span>
-          <span>مشي</span>
-        </button>
+          <button
+            type="button"
+            id="installPwaPill"
+            onclick="installPWA()"
+            class="hidden shrink-0 bg-[#137333] hover:bg-emerald-800 text-white border border-emerald-900 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
+          >
+            <span>📲</span>
+            <span>تثبيت</span>
+          </button>
 
-        <button
-          type="button"
-          id="langPill"
-          onclick="toggleAppLanguage()"
-          class="shrink-0 bg-slate-800 text-white border border-slate-600 rounded-full px-3 py-1.5 text-xs font-black shadow-md flex items-center gap-1 transition active:scale-95"
-          title="تبديل اللغة عربي / ألماني (AR / DE)"
-        >
-          <span>🌐</span>
-          <span id="langPillText" class="font-latin">DE</span>
-        </button>
+          <button
+            type="button"
+            id="clearLettersPill"
+            onclick="clearTempLetters()"
+            class="hidden shrink-0 bg-amber-100 text-red-800 border border-red-300 rounded-full px-2.5 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
+          >
+            <span>🗑️ (<span id="letterCountPill">0</span>)</span>
+          </button>
+        </div>
 
-        <button
-          type="button"
-          id="gpsPill"
-          onclick="toggleGPS()"
-          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-        >
-          <span>📍</span>
-          <span>GPS</span>
-        </button>
+        <div class="flex items-center gap-1.5 pointer-events-auto">
+          <button
+            type="button"
+            id="weatherPill"
+            onclick="fetchDuerenWeather()"
+            class="hidden shrink-0 bg-slate-900/85 text-sky-200 border border-sky-400/40 rounded-full px-2.5 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
+            title="طقس Düren الفجري المباشر"
+          ></button>
 
-        <button
-          type="button"
-          id="alertPill"
-          onclick="toggleProximityAlerts()"
-          class="shrink-0 bg-amber-100 text-amber-950 border border-amber-400 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-          title="تنبيه صوتي واهتزاز قبل 25 متر من العناوين ذات الملاحظات الخاصة"
-        >
-          <span>🔔</span>
-          <span>تنبيه 25م</span>
-        </button>
-
-        <button
-          type="button"
-          id="simPill"
-          onclick="toggleSimMode()"
-          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-        >
-          <span>👆</span>
-          <span>محاكاة موقع</span>
-        </button>
-
-        <button
-          type="button"
-          id="installPwaPill"
-          onclick="installPWA()"
-          class="hidden shrink-0 bg-[#137333] hover:bg-emerald-800 text-white border border-emerald-900 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
-        >
-          <span>📲</span>
-          <span>تثبيت التطبيق</span>
-        </button>
-
-        <button
-          type="button"
-          id="clearLettersPill"
-          onclick="clearTempLetters()"
-          class="hidden shrink-0 bg-amber-100 text-red-800 border border-red-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
-        >
-          <span>🗑️ مسح الجوابات (<span id="letterCountPill">0</span>)</span>
-        </button>
-
-        <button
-          type="button"
-          id="weatherPill"
-          onclick="fetchDuerenWeather()"
-          class="hidden shrink-0 bg-sky-50 text-sky-900 border border-sky-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
-          title="طقس Düren الفجري المباشر"
-        ></button>
-
-        <button
-          type="button"
-          onclick="openProToolsModal('bezirks')"
-          class="shrink-0 bg-emerald-50 text-emerald-900 border border-emerald-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-          title="التبديل بين المناطق (Multi-Bezirk)"
-        >
-          <span>🏘️</span>
-          <span id="activeBezirkPillText" class="font-latin">ZU01055</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="optimizeRouteNow()"
-          class="shrink-0 bg-blue-600 text-white border border-blue-700 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition active:scale-95"
-          title="ترتيب أقصر مسار تلقائياً"
-        >
-          <span>🔀</span>
-          <span>ترتيب المسار</span>
-        </button>
-
-        <button
-          type="button"
-          id="voicePill"
-          onclick="toggleVoiceGuidance()"
-          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-        >
-          <span>🔊</span>
-          <span>صوت</span>
-        </button>
-
-        <button
-          type="button"
-          id="compassPill"
-          onclick="toggleCompassMode()"
-          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-        >
-          <span>🧭</span>
-          <span>بوصلة</span>
-        </button>
-
-        <button
-          type="button"
-          id="wakePill"
-          onclick="toggleWakeLock()"
-          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-        >
-          <span>☀️</span>
-          <span>منع القفل</span>
-        </button>
-
-        <button
-          type="button"
-          id="glovePill"
-          onclick="toggleGloveMode()"
-          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-        >
-          <span>🧤</span>
-          <span>وضع الفجر</span>
-        </button>
-
-        <button
-          type="button"
-          id="torchPill"
-          onclick="toggleFlashlight()"
-          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-        >
-          <span>🔦</span>
-          <span>كشاف</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="openProToolsModal('tools')"
-          class="shrink-0 bg-slate-900 text-white border border-slate-700 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-        >
-          <span>⚙️</span>
-          <span>أدوات احترافية</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="toggleBikeHudMode()"
-          class="shrink-0 bg-slate-900 text-emerald-300 border border-slate-700 rounded-full px-3 py-1.5 text-xs font-black shadow-md flex items-center gap-1 transition active:scale-95"
-          title="شاشة التركيز الكامل للعجلة (Bike HUD)"
-        >
-          <span>🚴</span>
-          <span>HUD</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="toggleRainLock()"
-          class="shrink-0 bg-blue-50 text-blue-900 border border-blue-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition active:scale-95"
-          title="قفل لمس الشاشة ضد نقط المطر"
-        >
-          <span>🌧️</span>
-          <span>قفل المطر</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="toggleHideDonePins()"
-          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition active:scale-95"
-          title="إخفاء الدبابيس المُسلّمة من الخريطة"
-        >
-          <span>👁️</span>
-          <span>إخفاء المنتهي</span>
-        </button>
-
-        <button
-          type="button"
-          id="bigMapPill"
-          onclick="toggleMinimizeList()"
-          class="shrink-0 bg-emerald-700 text-white border border-emerald-900 rounded-full px-3 py-1.5 text-xs font-black shadow-md flex items-center gap-1 transition active:scale-95"
-          title="تنزيل القائمة وتكبير الخريطة بالكامل"
-        >
-          <span>🗺️</span>
-          <span id="bigMapPillText">تكبير الخريطة</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="openResetModal()"
-          class="shrink-0 bg-white text-slate-800 border border-slate-300 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-        >
-          <span>🔄</span>
-          <span>يوم جديد</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="lockAppNow()"
-          class="shrink-0 bg-slate-800 text-amber-300 border border-slate-700 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-          title="قفل التطبيق بكلمة السر"
-        >
-          <span>🔒</span>
-          <span>قفل</span>
-        </button>
+          <button
+            type="button"
+            onclick="openProToolsModal('bezirks')"
+            class="shrink-0 bg-slate-900/85 text-emerald-300 border border-emerald-500/40 rounded-full px-2.5 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
+            title="التبديل بين المناطق (Multi-Bezirk)"
+          >
+            <span>🏘️</span>
+            <span id="activeBezirkPillText" class="font-latin">ZU01055</span>
+          </button>
+        </div>
       </div>
 
       <!-- Pro Floating Compass Dial HUD (Visible when Compass Mode is Active) -->
@@ -1578,6 +1399,67 @@
     </button>
   </div>
 
+  <!-- =========================================================
+       CONTROL CENTER SHEET (ALL 18+ TOP TOOLS ORGANIZED IN 4 SECTIONS)
+       ========================================================= -->
+  <div id="controlCenterModal" class="fixed inset-0 z-[2120] hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-2.5" onclick="if(event.target===this) closeControlCenter()">
+    <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-md max-h-[88dvh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between border-b border-white/10 shrink-0">
+        <h2 class="text-sm sm:text-base font-black">🎛️ مركز التحكم والإعدادات السريعة</h2>
+        <button type="button" onclick="closeControlCenter()" class="w-7 h-7 rounded-full bg-white/15 flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="p-3.5 overflow-y-auto space-y-4">
+        <!-- Section 1: Navigation & Movement -->
+        <div class="space-y-2">
+          <div class="text-xs font-black text-emerald-400">🧭 الملاحة والحركة</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="gpsPill" onclick="toggleGPS()" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>📍</span><span>GPS</span></button>
+            <button type="button" id="compassPill" onclick="toggleCompassMode()" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🧭</span><span>بوصلة</span></button>
+            <button type="button" onclick="optimizeRouteNow(); closeControlCenter();" class="bg-blue-600 text-white border border-blue-700 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🔀</span><span>ترتيب المسار</span></button>
+            <button type="button" id="travelModePill" onclick="cycleTravelMode()" class="bg-teal-600 text-white border border-teal-700 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🚴</span><span>عجلة</span></button>
+            <button type="button" id="simPill" onclick="toggleSimMode(); closeControlCenter();" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>👆</span><span>محاكاة موقع</span></button>
+          </div>
+        </div>
+
+        <!-- Section 2: Dawn & Field Tools -->
+        <div class="space-y-2">
+          <div class="text-xs font-black text-amber-400">🔦 أدوات الفجر والميدان</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="torchPill" onclick="toggleFlashlight(); closeControlCenter();" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🔦</span><span>كشاف</span></button>
+            <button type="button" id="voicePill" onclick="toggleVoiceGuidance()" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🔊</span><span>صوت</span></button>
+            <button type="button" id="wakePill" onclick="toggleWakeLock()" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>☀️</span><span>منع القفل</span></button>
+            <button type="button" id="glovePill" onclick="toggleGloveMode()" class="bg-white text-slate-800 border border-slate-300 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🧤</span><span>وضع الفجر</span></button>
+            <button type="button" onclick="closeControlCenter(); toggleBikeHudMode();" class="bg-slate-800 text-emerald-300 border border-slate-600 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>🚴</span><span>شاشة HUD</span></button>
+            <button type="button" onclick="closeControlCenter(); toggleRainLock();" class="bg-blue-900/60 text-blue-200 border border-blue-500/40 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🌧️</span><span>قفل المطر</span></button>
+          </div>
+        </div>
+
+        <!-- Section 3: Map, Papers & Alerts -->
+        <div class="space-y-2">
+          <div class="text-xs font-black text-purple-300">🗺️ الخريطة والورق والتنبيهات</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="closeControlCenter(); openSheetScannerModal();" class="bg-purple-700 text-white border border-purple-900 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>📄</span><span id="lblSheetScan">ورقة التغييرات</span></button>
+            <button type="button" id="alertPill" onclick="toggleProximityAlerts()" class="bg-amber-100 text-amber-950 border border-amber-400 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>🔔</span><span>تنبيه 45م</span></button>
+            <button type="button" onclick="toggleHideDonePins()" class="bg-slate-800 text-white border border-slate-600 rounded-full px-3.5 py-2 text-xs font-extrabold shadow flex items-center gap-1.5"><span>👁️</span><span>إخفاء المنتهي</span></button>
+            <button type="button" id="bigMapPill" onclick="toggleMinimizeList(); closeControlCenter();" class="bg-emerald-700 text-white border border-emerald-900 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>🗺️</span><span id="bigMapPillText">تكبير الخريطة</span></button>
+          </div>
+        </div>
+
+        <!-- Section 4: System, Language, Hours & Lock -->
+        <div class="space-y-2">
+          <div class="text-xs font-black text-sky-300">⚙️ النظام والإدارة</div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="langPill" onclick="toggleAppLanguage()" class="bg-slate-800 text-white border border-slate-600 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>🌐</span><span id="langPillText" class="font-latin">DE</span></button>
+            <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="bg-emerald-600 text-white border border-emerald-700 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>⚙️</span><span>الساعات والمشتركين وأوفلاين</span></button>
+            <button type="button" onclick="closeControlCenter(); openResetModal();" class="bg-amber-500 text-slate-950 border border-amber-600 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>🔄</span><span>يوم جديد</span></button>
+            <button type="button" onclick="lockAppNow()" class="bg-red-700 text-white border border-red-800 rounded-full px-3.5 py-2 text-xs font-black shadow flex items-center gap-1.5"><span>🔒</span><span>قفل</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Banner -->
   <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[2200] hidden bg-[#202124] text-white px-4 py-2 rounded-full shadow-2xl text-xs font-extrabold text-center max-w-[92vw]"></div>
 
@@ -2209,6 +2091,20 @@
     }
 
     // New Day Modal Controls
+    function openControlCenter() {
+      const m = document.getElementById('controlCenterModal');
+      if (!m) return;
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeControlCenter() {
+      const m = document.getElementById('controlCenterModal');
+      if (!m) return;
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
     function openResetModal() {
       const modal = document.getElementById('resetModal');
       const wrap = document.getElementById('clearLettersCheckboxWrap');
