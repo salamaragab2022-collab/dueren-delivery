@@ -830,8 +830,19 @@
     if (typeof window.updateWideShiftDeliverBar === 'function') window.updateWideShiftDeliverBar();
   };
 
+  let autoResetShiftTimer = null;
+
+  window.cancelAutoShiftReset = function () {
+    if (autoResetShiftTimer) {
+      clearTimeout(autoResetShiftTimer);
+      autoResetShiftTimer = null;
+    }
+  };
+
   window.onProDeliveryEvent = function (isDone) {
-    if (isDone) {
+    if (!isDone) {
+      cancelAutoShiftReset();
+    } else {
       if (!PRO.shift.active) {
         PRO.shift.active = true;
         PRO.shift.startTime = Date.now();
@@ -840,6 +851,23 @@
       }
       PRO.shift.deliveredTimestamps.push(Date.now());
       saveShift();
+
+      // Check if ALL active stops & letters are now delivered -> Auto-End & Reset after 5s grace period
+      setTimeout(() => {
+        if (typeof getAllUnifiedStops !== 'function') return;
+        const all = getAllUnifiedStops().filter((s) => !s.paused);
+        const remaining = all.filter((s) => !s.done);
+        if (all.length > 0 && remaining.length === 0) {
+          cancelAutoShiftReset();
+          showToast('🎉 تم تسليم آخر عنوان! سيتم حفظ ساعاتك وتصفير اليوم تلقائياً خلال 5 ثواني...', 5000);
+          autoResetShiftTimer = setTimeout(() => {
+            autoResetShiftTimer = null;
+            if (PRO.shift.active) {
+              toggleShiftTimer();
+            }
+          }, 5000);
+        }
+      }, 100);
     }
     updateShiftBar();
     if (typeof window.updateWideShiftDeliverBar === 'function') window.updateWideShiftDeliverBar();
