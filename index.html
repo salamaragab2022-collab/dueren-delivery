@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=57" />
-  <script src="./encrypted-data.js?v=57"></script>
-  <script src="./pro-features.js?v=57"></script>
-  <script src="./pro-suite-v2.js?v=57"></script>
-  <script src="./pro-suite-v3.js?v=57"></script>
-  <script src="./pro-field-pack.js?v=57"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=58" />
+  <script src="./encrypted-data.js?v=58"></script>
+  <script src="./pro-features.js?v=58"></script>
+  <script src="./pro-suite-v2.js?v=58"></script>
+  <script src="./pro-suite-v3.js?v=58"></script>
+  <script src="./pro-field-pack.js?v=58"></script>
 
   <style>
     :root {
@@ -642,6 +642,16 @@
           <button type="button" onclick="openResetModal()" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-black" title="تصفير اليوم بالكامل">🧹 تصفير</button>
           <button type="button" onclick="openProToolsModal('report')" class="px-2 py-0.5 rounded-full border text-[10px] font-black" style="background: var(--surface); border-color: var(--border);">📊</button>
         </div>
+      </div>
+
+      <!-- 5-Color Product Legend Strip -->
+      <div class="px-3 py-1 border-b flex items-center justify-between gap-1 text-[10px] font-black overflow-x-auto no-scrollbar shrink-0" style="background-color: var(--surface); border-color: var(--border);">
+        <span class="shrink-0 px-1.5 py-0.5 rounded-full text-white" style="background:#1a73e8;">AZ DN</span>
+        <span class="shrink-0 px-1.5 py-0.5 rounded-full text-white" style="background:#d97706;">FAZ</span>
+        <span class="shrink-0 px-1.5 py-0.5 rounded-full text-white" style="background:#ea580c;">FAS</span>
+        <span class="shrink-0 px-1.5 py-0.5 rounded-full text-white" style="background:#dc2626;">✉️ جواب</span>
+        <span class="shrink-0 px-1.5 py-0.5 rounded-full text-white" style="background:#7c3aed;">🗞️ مجلة</span>
+        <span class="shrink-0 px-1.5 py-0.5 rounded-full text-white" style="background:#16a34a;">✓ تم</span>
       </div>
 
       <!-- Progress, Search & Filters Header -->
@@ -1374,7 +1384,7 @@
   <div id="sheetScannerModal" class="fixed inset-0 z-[2220] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-purple-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v57)</h3>
+        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v58)</h3>
         <button type="button" onclick="closeSheetScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
@@ -1549,7 +1559,7 @@
             <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="cc-tile cc-tile-emerald"><span>⚙️</span><span>الساعات والمشتركين</span></button>
             <button type="button" onclick="closeControlCenter(); promptGeminiKeyQuick();" class="cc-tile cc-tile-purple"><span>✨</span><span>مفتاح AI 99%</span></button>
             <button type="button" onclick="closeControlCenter(); openResetModal();" class="cc-tile cc-tile-amber"><span>🔄</span><span>يوم جديد</span></button>
-            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v57)</span></button>
+            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v58)</span></button>
             <button type="button" onclick="lockAppNow()" class="cc-tile cc-tile-red"><span>🔒</span><span>قفل التطبيق</span></button>
           </div>
         </div>
@@ -1589,7 +1599,7 @@
           for (const k of keys) await caches.delete(k);
         }
       } catch (e) {}
-      window.location.replace(window.location.pathname + '?v=57&t=' + Date.now());
+      window.location.replace(window.location.pathname + '?v=58&t=' + Date.now());
     };
 
     let deferredInstallPrompt = null;
@@ -2033,11 +2043,38 @@
     window.baseMarkers = baseMarkers;
     window.letterMarkers = letterMarkers;
 
-    function createTeardropIcon(hnrLabel, seqBadge, fillColor, isDone, isSpecial, isTarget) {
+    function shortPinName(fullName) {
+      if (!fullName) return '';
+      const first = String(fullName).split(/[&,]/)[0].trim();
+      return first.length > 13 ? first.slice(0, 12) + '…' : first;
+    }
+
+    function getProductStyle(prod, kind, urgent) {
+      const p = (prod || '').toUpperCase();
+      if (kind === 'extra_paper' || /\b(MAG|ZEITSCHRIFT|BILD|WELT|WAMS|STERN|SPIEGEL|EXTRA|مجلة)\b/i.test(p)) {
+        return { color: '#7c3aed', badge: '🗞️ مجلة' };
+      }
+      if (kind === 'letter') {
+        return { color: urgent ? '#991b1b' : '#dc2626', badge: urgent ? '🚨 مهم' : '✉️ جواب' };
+      }
+      if (/\bFAS\b/.test(p)) {
+        return { color: '#ea580c', badge: 'FAS' };
+      }
+      if (/\bFAZ\b/.test(p)) {
+        return { color: '#d97706', badge: 'FAZ' };
+      }
+      return { color: '#1a73e8', badge: 'AZ DN' };
+    }
+
+    function createTeardropIcon(hnrLabel, seqBadge, fillColor, isDone, isSpecial, isTarget, nameLabel = '') {
       const stroke = isDone ? '#a7f3d0' : '#ffffff';
       const fill = isDone ? '#16a34a' : fillColor;
       const badgeTxt = isDone ? '✓' : seqBadge;
       const warnDot = isSpecial && !isDone ? `<span class="gmaps-pin-note-dot">!</span>` : '';
+      const cleanName = shortPinName(nameLabel);
+      const nameTag = cleanName
+        ? `<div style="position:absolute;top:50px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis;background:rgba(15,23,42,0.92);color:${isDone ? '#86efac' : '#ffffff'};border:1.5px solid ${fill};border-radius:999px;padding:1px 6px;font-size:9.5px;font-weight:900;line-height:1.25;box-shadow:0 2px 5px rgba(0,0,0,0.45);pointer-events:none;font-family:'Inter','Cairo',sans-serif;">${cleanName}</div>`
+        : '';
       return L.divIcon({
         className: '',
         html: `
@@ -2046,8 +2083,9 @@
               <path d="M21 1C10.5066 1 2 9.50659 2 20C2 32.8 21 50 21 50C21 50 40 32.8 40 20C40 9.50659 31.4934 1 21 1Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
             </svg>
             <span class="gmaps-pin-hnr">${hnrLabel}</span>
-            <span class="gmaps-pin-seq" style="${isDone ? 'background:#052e16;color:#4ade80;' : ''}">${badgeTxt}</span>
+            <span class="gmaps-pin-seq" style="${isDone ? 'background:#052e16;color:#4ade80;' : `background:${fill};color:#ffffff;border:1px solid #ffffff;`}">${badgeTxt}</span>
             ${warnDot}
+            ${nameTag}
           </div>
         `,
         iconSize: [44, 52],
@@ -2059,21 +2097,21 @@
     function makeBasePinIcon(stop, isTarget = false) {
       const paused = typeof isStopPausedToday === 'function' && isStopPausedToday(stop);
       if (paused) {
-        return createTeardropIcon('🏖️', `#${stop.id}`, '#64748b', false, false, false);
+        return createTeardropIcon('🏖️', `#${stop.id}`, '#64748b', false, false, false, '');
       }
       const isDone = !!baseDone[stop.id];
-      const label = stop.count > 1 ? `${stop.hnr}(2x)` : stop.hnr;
-      const isMultiOrFaz = stop.count > 1 || /faz/i.test(stop.prod || '');
-      const color = isMultiOrFaz ? '#d97706' : (STAGE_COLORS[stop.stage] || '#1a73e8');
-      return createTeardropIcon(label, `#${stop.id}`, color, isDone, stop.special, isTarget);
+      const label = stop.count > 1 ? `${stop.hnr}(${stop.count}x)` : stop.hnr;
+      const st = getProductStyle(stop.prod, 'base', false);
+      const badge = stop.count > 1 ? `${stop.count}x ${st.badge}` : st.badge;
+      return createTeardropIcon(label, badge, st.color, isDone, stop.special, isTarget, stop.subscriber);
     }
 
     function makeLetterPinIcon(letter, isTarget = false) {
       const isPaper = letter.kind === 'extra_paper';
-      const col = letter.urgent ? '#991b1b' : isPaper ? '#7c3aed' : '#d93025';
-      const badge = letter.urgent ? '🚨 مهم' : isPaper ? '🗞️ جريدة' : 'جواب';
+      const st = getProductStyle(letter.paperName || '', isPaper ? 'extra_paper' : 'letter', !!letter.urgent);
       const iconSym = isPaper ? '🗞️' : '✉️';
-      return createTeardropIcon(`${iconSym}${letter.hnr}`, badge, col, !!letter.done, true, isTarget || (letter.urgent && !letter.done));
+      const badge = isPaper && letter.paperName ? letter.paperName.slice(0, 8) : st.badge;
+      return createTeardropIcon(`${iconSym}${letter.hnr}`, badge, st.color, !!letter.done, true, isTarget || (letter.urgent && !letter.done), letter.subscriber);
     }
 
     window.rebuildAllBaseMarkers = function () {
