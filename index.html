@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=54" />
-  <script src="./encrypted-data.js?v=54"></script>
-  <script src="./pro-features.js?v=54"></script>
-  <script src="./pro-suite-v2.js?v=54"></script>
-  <script src="./pro-suite-v3.js?v=54"></script>
-  <script src="./pro-field-pack.js?v=54"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=55" />
+  <script src="./encrypted-data.js?v=55"></script>
+  <script src="./pro-features.js?v=55"></script>
+  <script src="./pro-suite-v2.js?v=55"></script>
+  <script src="./pro-suite-v3.js?v=55"></script>
+  <script src="./pro-field-pack.js?v=55"></script>
 
   <style>
     :root {
@@ -747,7 +747,7 @@
   <!-- =========================================================
        4. CAMERA + OCR LETTER SCANNER MODAL
        ========================================================= -->
-  <div id="scannerModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+  <div id="scannerModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/75 p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-md max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div id="scannerHeaderBar" class="bg-[#d93025] text-white px-4 py-3 flex items-center justify-between shrink-0 transition-colors">
         <h2 id="scannerHeaderTitle" class="text-sm sm:text-base font-black">✉️ معاينة حية — جواب (Brief)</h2>
@@ -832,27 +832,32 @@
           </button>
         </div>
 
-        <!-- Live WebRTC Camera Preview with Zoom Controls -->
+        <!-- Live WebRTC Camera Preview with Zoom + Real-Time Auto-Scan -->
         <div id="liveVideoBox" class="hidden relative rounded-xl overflow-hidden bg-black">
           <div class="relative overflow-hidden">
             <video id="liveVideo" autoplay playsinline class="w-full h-56 object-cover block origin-center transition-transform duration-150"></video>
-            <div id="liveFrameGuide" style="box-shadow: 0 0 0 9999px rgba(0,0,0,0.48);" class="absolute inset-x-5 inset-y-6 border-2 border-dashed border-red-400 rounded-lg pointer-events-none flex items-end justify-center pb-1">
-              <span id="liveFrameBadge" class="text-[11px] font-bold text-white bg-[#d93025]/85 px-2.5 py-0.5 rounded-full">✉️ ضع عنوان الجواب داخل الإطار</span>
+            <div id="liveFrameGuide" class="absolute inset-x-5 inset-y-6 border-2 border-dashed border-red-400 rounded-lg pointer-events-none flex items-end justify-center pb-1 transition-colors">
+              <span id="liveFrameBadge" class="text-[11px] font-bold text-white bg-[#d93025]/90 px-2.5 py-0.5 rounded-full">✉️ ضع الجواب داخل الإطار — قراءة تلقائية</span>
             </div>
-            <!-- Live Zoom Pills (Hold phone 20cm away + 2x zoom for razor-sharp iPhone focus!) -->
-            <div class="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-black/70 backdrop-blur px-1.5 py-1 rounded-full z-10">
+            <!-- Live Detected Recipient Overlay (shows instantly when auto-scan reads the envelope!) -->
+            <div id="liveAutoResultBanner" class="hidden absolute inset-x-3 bottom-2 z-20 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black shadow-xl text-center"></div>
+            <!-- Live Zoom Pills (Hold phone 20cm away + 1.5x/2x zoom for razor-sharp iPhone focus!) -->
+            <div class="absolute top-2 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-black/80 px-1.5 py-1 rounded-full z-10">
               <button type="button" data-zoom="1" onclick="setLiveZoom(1)" class="live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-white/15 text-white">1×</button>
-              <button type="button" data-zoom="1.5" onclick="setLiveZoom(1.5)" class="live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-white/15 text-white">1.5×</button>
-              <button type="button" data-zoom="2" onclick="setLiveZoom(2)" class="live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-[#1a73e8] text-white">2×</button>
+              <button type="button" data-zoom="1.5" onclick="setLiveZoom(1.5)" class="live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-[#1a73e8] text-white">1.5×</button>
+              <button type="button" data-zoom="2" onclick="setLiveZoom(2)" class="live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-white/15 text-white">2×</button>
               <button type="button" data-zoom="3" onclick="setLiveZoom(3)" class="live-zoom-btn px-2 py-0.5 rounded-full text-[10px] font-black bg-white/15 text-white">3×</button>
             </div>
           </div>
           <div class="flex">
             <button type="button" id="captureFromVideoBtn" onclick="captureFromVideo()" class="flex-1 py-2.5 bg-[#d93025] text-white text-xs font-black transition-colors">
-              📸 التقاط وقراءة الجواب
+              📸 التقاط يدوي
             </button>
-            <button type="button" onclick="toggleScannerTorch()" class="px-3.5 py-2.5 bg-amber-400 text-slate-950 text-xs font-black">
-              🔦 فلاش
+            <button type="button" id="autoScanToggleBtn" onclick="toggleLiveAutoScan()" class="px-3 py-2.5 bg-emerald-600 text-white text-[11px] font-black">
+              ⚡ تلقائي: شغال
+            </button>
+            <button type="button" onclick="toggleScannerTorch()" class="px-3 py-2.5 bg-amber-400 text-slate-950 text-xs font-black">
+              🔦
             </button>
           </div>
         </div>
@@ -1369,7 +1374,7 @@
   <div id="sheetScannerModal" class="fixed inset-0 z-[2220] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-purple-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v54)</h3>
+        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v55)</h3>
         <button type="button" onclick="closeSheetScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
@@ -1491,7 +1496,7 @@
   <!-- =========================================================
        CONTROL CENTER SHEET (ALL 18+ TOP TOOLS ORGANIZED IN 4 SECTIONS)
        ========================================================= -->
-  <div id="controlCenterModal" class="fixed inset-0 z-[2120] hidden items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-2.5" onclick="if(event.target===this) closeControlCenter()">
+  <div id="controlCenterModal" class="fixed inset-0 z-[2120] hidden items-end sm:items-center justify-center bg-black/70 p-2.5" onclick="if(event.target===this) closeControlCenter()">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-md max-h-[88dvh] rounded-3xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between border-b border-white/10 shrink-0">
         <h2 class="text-sm sm:text-base font-black">🎛️ مركز التحكم والإعدادات السريعة</h2>
@@ -1543,7 +1548,7 @@
             <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="cc-tile cc-tile-emerald"><span>⚙️</span><span>الساعات والمشتركين</span></button>
             <button type="button" onclick="closeControlCenter(); promptGeminiKeyQuick();" class="cc-tile cc-tile-purple"><span>✨</span><span>مفتاح AI 99%</span></button>
             <button type="button" onclick="closeControlCenter(); openResetModal();" class="cc-tile cc-tile-amber"><span>🔄</span><span>يوم جديد</span></button>
-            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v54)</span></button>
+            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v55)</span></button>
             <button type="button" onclick="lockAppNow()" class="cc-tile cc-tile-red"><span>🔒</span><span>قفل التطبيق</span></button>
           </div>
         </div>
@@ -1583,7 +1588,7 @@
           for (const k of keys) await caches.delete(k);
         }
       } catch (e) {}
-      window.location.replace(window.location.pathname + '?v=54&t=' + Date.now());
+      window.location.replace(window.location.pathname + '?v=55&t=' + Date.now());
     };
 
     let deferredInstallPrompt = null;
@@ -3284,43 +3289,49 @@
       document.getElementById('nativeCamInput').click();
     }
 
-    async function startLiveWebcam() {
-      const box = document.getElementById('liveVideoBox');
-      const video = document.getElementById('liveVideo');
-      if (activeStream) {
-        box.classList.remove('hidden');
-        return;
+    let liveAutoScanEnabled = true;
+    let liveAutoScanTimer = null;
+    let liveAutoScanBusy = false;
+    let liveAutoScanFound = false;
+    let prevMotionThumb = null;
+
+    function toggleLiveAutoScan() {
+      liveAutoScanEnabled = !liveAutoScanEnabled;
+      const btn = document.getElementById('autoScanToggleBtn');
+      if (btn) {
+        btn.className = liveAutoScanEnabled
+          ? 'px-3 py-2.5 bg-emerald-600 text-white text-[11px] font-black'
+          : 'px-3 py-2.5 bg-slate-600 text-white text-[11px] font-black';
+        btn.textContent = liveAutoScanEnabled ? '⚡ تلقائي: شغال' : '⚡ تلقائي: متوقف';
       }
-      try {
-        activeStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
-          audio: false,
-        });
-        window.activeStream = activeStream;
-        video.srcObject = activeStream;
-        box.classList.remove('hidden');
-      } catch (err) {
-        showToast('⚠️ يرجى السماح بصلاحية الكاميرا للمعاينة الحية');
+      if (liveAutoScanEnabled) {
+        liveAutoScanFound = false;
+        prevMotionThumb = null;
+        document.getElementById('liveAutoResultBanner')?.classList.add('hidden');
+        startLiveAutoScanLoop();
+      } else {
+        stopLiveAutoScanLoop();
       }
     }
 
-    function stopLiveWebcam() {
-      if (activeStream) {
-        activeStream.getTracks().forEach((t) => t.stop());
-        activeStream = null;
+    function stopLiveAutoScanLoop() {
+      if (liveAutoScanTimer) {
+        clearInterval(liveAutoScanTimer);
+        liveAutoScanTimer = null;
       }
-      document.getElementById('liveVideoBox').classList.add('hidden');
+      liveAutoScanBusy = false;
+      prevMotionThumb = null;
     }
 
-    function captureFromVideo() {
+    function captureCroppedVideoDataUrl() {
       const video = document.getElementById('liveVideo');
       const frame = document.getElementById('liveFrameGuide');
-      const vw = video.videoWidth || 1280;
-      const vh = video.videoHeight || 720;
+      if (!video || video.readyState < 2 || !video.videoWidth) return null;
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
       const vRect = video.getBoundingClientRect();
       const fRect = frame ? frame.getBoundingClientRect() : vRect;
 
-      // Exact pixel crop matching visible dashed rectangle AND CSS digital zoom (if hardware zoom unavailable)
       let sx = 0, sy = 0, sw = vw, sh = vh;
       if (vRect.width > 0 && vRect.height > 0 && fRect.width > 0 && fRect.height > 0) {
         const scale = Math.max(vRect.width / vw, vRect.height / vh);
@@ -3339,8 +3350,126 @@
       canvas.width = sw;
       canvas.height = sh;
       canvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh);
+      return canvas;
+    }
+
+    function startLiveAutoScanLoop() {
+      stopLiveAutoScanLoop();
+      if (!liveAutoScanEnabled) return;
+      liveAutoScanFound = false;
+      liveAutoScanTimer = setInterval(async () => {
+        if (!activeStream || !liveAutoScanEnabled || liveAutoScanBusy || liveAutoScanFound) return;
+        const cropCanvas = captureCroppedVideoDataUrl();
+        if (!cropCanvas) return;
+
+        // Fast 48x28 motion & brightness check so we only scan when user holds a letter steady!
+        const tCan = document.createElement('canvas');
+        tCan.width = 48; tCan.height = 28;
+        const tCtx = tCan.getContext('2d');
+        tCtx.drawImage(cropCanvas, 0, 0, 48, 28);
+        const px = tCtx.getImageData(0, 0, 48, 28).data;
+        let brightSum = 0;
+        const curr = new Uint8Array(48 * 28);
+        for (let i = 0, p = 0; i < px.length; i += 4, p++) {
+          const g = (px[i] + px[i + 1] + px[i + 2]) / 3;
+          curr[p] = g;
+          brightSum += g;
+        }
+        const avgBright = brightSum / curr.length;
+        if (avgBright < 35) return; // Too dark / covered lens
+
+        if (!prevMotionThumb) {
+          prevMotionThumb = curr;
+          return;
+        }
+        let diffSum = 0;
+        for (let p = 0; p < curr.length; p++) diffSum += Math.abs(curr[p] - prevMotionThumb[p]);
+        const meanDiff = diffSum / curr.length;
+        prevMotionThumb = curr;
+        if (meanDiff > 16) return; // Camera still moving — wait for steady hand
+
+        liveAutoScanBusy = true;
+        const badge = document.getElementById('liveFrameBadge');
+        if (badge) badge.textContent = '⚡ جاري قراءة اسم المستلم تلقائياً...';
+
+        try {
+          const dataUrl = cropCanvas.toDataURL('image/jpeg', 0.86);
+          let parsed = await tryGeminiVisionOCR(dataUrl);
+          if (!parsed) {
+            // Fast offline fallback if no AI key
+            await ensureTesseractLoaded();
+            const enhanced = await enhanceForOCR(dataUrl);
+            let w;
+            try { w = await Tesseract.createWorker('deu'); } catch (e) { w = await Tesseract.createWorker('eng'); }
+            try { await w.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {}
+            const ret = await w.recognize(enhanced);
+            await w.terminate();
+            const p = parseGermanEnvelope((ret.data && ret.data.text) ? ret.data.text : '');
+            if (p.street && p.hnr) parsed = p;
+          }
+
+          if (parsed && (parsed.street || parsed.name) && (parsed.street && parsed.hnr)) {
+            liveAutoScanFound = true;
+            document.getElementById('letterNameInput').value = parsed.name || 'مستلم';
+            document.getElementById('letterStreetInput').value = parsed.street;
+            document.getElementById('letterHnrInput').value = parsed.hnr;
+            const banner = document.getElementById('liveAutoResultBanner');
+            if (banner) {
+              banner.textContent = `✅ المستلم: ${parsed.name || '—'} | ${parsed.street} ${parsed.hnr}`;
+              banner.classList.remove('hidden');
+            }
+            const st = document.getElementById('ocrStatus');
+            if (st) {
+              st.className = 'text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-[#137333] border border-emerald-200';
+              st.textContent = `${parsed.viaAI ? '✨ AI' : '✅'} تم لقط المستلم تلقائياً: ${parsed.name || '—'} | ${parsed.street} ${parsed.hnr}`;
+              st.classList.remove('hidden');
+            }
+            if (navigator.vibrate) navigator.vibrate(45);
+          } else if (badge) {
+            badge.textContent = '✉️ ثبّت الجواب داخل الإطار للقراءة التلقائية';
+          }
+        } catch (e) {}
+        liveAutoScanBusy = false;
+      }, 1700);
+    }
+
+    async function startLiveWebcam() {
+      const box = document.getElementById('liveVideoBox');
+      const video = document.getElementById('liveVideo');
+      document.getElementById('liveAutoResultBanner')?.classList.add('hidden');
+      if (activeStream) {
+        box.classList.remove('hidden');
+        startLiveAutoScanLoop();
+        return;
+      }
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
+        });
+        window.activeStream = activeStream;
+        video.srcObject = activeStream;
+        box.classList.remove('hidden');
+        startLiveAutoScanLoop();
+      } catch (err) {
+        showToast('⚠️ يرجى السماح بصلاحية الكاميرا للمعاينة الحية');
+      }
+    }
+
+    function stopLiveWebcam() {
+      stopLiveAutoScanLoop();
+      if (activeStream) {
+        activeStream.getTracks().forEach((t) => t.stop());
+        activeStream = null;
+      }
+      document.getElementById('liveVideoBox').classList.add('hidden');
+    }
+
+    function captureFromVideo() {
+      const cropCanvas = captureCroppedVideoDataUrl();
+      if (!cropCanvas) return;
       stopLiveWebcam();
-      processLetterImage(canvas.toDataURL('image/png'));
+      processLetterImage(cropCanvas.toDataURL('image/png'));
     }
 
     function handleImageFile(e) {
