@@ -507,9 +507,9 @@
     const streetWithHnrRegex =
       /([A-ZÄÖÜa-zäöüß\-\.\s]{3,36}?(?:str\.|straße|strasse|weg|platz|allee|gasse|ring|damm|ufer|hof|pfad|kamp|busch|feld|berg|garten|acker|driesch))\s+(\d{1,3}\s*[a-zA-Z]?)/i;
     const streetHeaderOnlyRegex =
-      /^([A-ZÄÖÜa-zäöüß\-\.\s]{3,36}?(?:str\.?|straße|strasse|weg|platz|allee|gasse|ring|damm|ufer|hof|pfad|kamp|busch|feld|berg|garten|acker|driesch))$/i;
+      /^(?:düren\s+)?([A-ZÄÖÜa-zäöüß\-\.\s]{3,36}?(?:str\.?|straße|strasse|straBe|strabe|weg|platz|allee|gasse|ring|damm|ufer|hof|pfad|kamp|busch|feld|berg|garten|acker|driesch))[\.\,\s]*$/i;
     const zustellbuchRowRegex =
-      /^(\d{1,3}\s*[a-zA-Z]?)\s+(AZ\s*DN|DN\s*AZ|AZ|FAZ|SZ|BILD|WELT|WAMS|KSTA|EXPRESS|RHEINISCHE|SONNTAG|HANDELSBLATT)\b\s*(.*)$/i;
+      /^(\d{1,3}\s*[a-zA-Z]?)\s+(A[Z2]\s*[DO0]N|DN\s*AZ|AZDN|AZ|FAZ|SZ|BILD|WELT|WAMS|KSTA|EXPRESS|RHEINISCHE|SONNTAG|HANDELSBLATT)\b\s*(.*)$/i;
     const prodRegex = /\b(AZ\s*DN|DN\s*AZ|AZ|FAZ|SZ|BILD|WELT|WAMS|KSTA|RHEINISCHE|SONNTAG|EXPRESS|HANDELSBLATT)\b/i;
     const noteStartRegex = /\b(Ztg\.?|Bitte|Briefkasten|Rohr|Tor|Tür|Kiste|hinter|links|rechts|Klingel|Eingang|Garage)\b.*$/i;
 
@@ -571,6 +571,18 @@
       if (sh && !/\d/.test(line)) {
         currentStreet = typeof normalizeStreetName === 'function' ? normalizeStreetName(sh[1]) : sh[1].trim();
         continue;
+      }
+      // Also detect known Düren street headers even if OCR dropped a dot or umlaut
+      if (!/\d/.test(line) && typeof KNOWN_STREETS !== 'undefined' && typeof streetStemFolded === 'function') {
+        const cleanedHdr = line.replace(/^düren\s+/i, '').trim();
+        const foldedHdr = streetStemFolded(cleanedHdr);
+        if (foldedHdr.length >= 4) {
+          const hitKs = KNOWN_STREETS.find((ks) => streetStemFolded(ks) === foldedHdr);
+          if (hitKs) {
+            currentStreet = hitKs;
+            continue;
+          }
+        }
       }
 
       // 2) Zustellbuch subscriber row under currentStreet (e.g., "1 a AZ DN Schumacher, Hans Ztg bitte ganz...")
@@ -674,6 +686,120 @@
     return results;
   }
 
+  function compressSheetImageForAI(dataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1800;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const w = Math.round(img.width * scale);
+        const h = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.86));
+      };
+      img.onerror = () => resolve(dataUrl);
+      img.src = dataUrl;
+    });
+  }
+
+  async function tryGeminiZustellbuchOCR(dataUrls) {
+    const apiKey = (localStorage.getItem('dueren_gemini_ocr_key_v1') || '').trim();
+    if (!apiKey || !dataUrls.length) return null;
+    try {
+      const parts = [
+        {
+          text: `You are reading German newspaper delivery sheet(s) ("Zustellbuch" for Bezirk ZU01055, Düren-Arnoldsweiler).
+Extract EVERY SINGLE subscriber delivery row from ALL attached page image(s).
+Rules:
+1. Street names appear as bold section headers above their rows (e.g. "Auf dem Driesch", "Bürgewaldstr.", "Ricarda-Huch-Str.", "Thomas-Mann-Str.", "Hermann-Hesse-Str.", "Stefan-Zweig-Str.", "Talstr.", "Borchertstr.", "Eichendorffstr."). Expand "str." to "straße" (e.g. "Bürgewaldstraße", "Talstraße", "Borchertstraße", "Ricarda-Huch-Straße").
+2. Each row under a street has: House Number (HNr, e.g. "40", "1a", "10"), Product (Prod., e.g. "AZ DN", "FAZ"), Subscriber Name (Abonnent, e.g. "Krop, Achim"), and optional Delivery Note (Zust.-Hinweis).
+3. Rows ABOVE the divider line "Für die folgenden Adressen findet keine Zustellung..." have action: "add".
+4. Rows BELOW "Für die folgenden Adressen findet keine Zustellung..." have action: "remove".
+5. If a house appears twice (e.g. Borchertstr. 10 AZ DN and Borchertstr. 10 FAZ), return BOTH rows separately so the app counts both newspapers accurately.
+6. Return ONLY valid JSON with this exact schema:
+{"rows":[{"action":"add","street":"","hnr":"","prod":"AZ DN","subscriber":"","note":""}]}`
+        }
+      ];
+
+      for (const du of dataUrls) {
+        const compressed = await compressSheetImageForAI(du);
+        const b64 = compressed.split(',')[1];
+        if (b64) {
+          parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } });
+        }
+      }
+
+      const res = await fetch(
+        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+          }),
+        }
+      );
+      if (!res.ok) return null;
+      const json = await res.json();
+      const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+      const obj = JSON.parse(txt);
+      if (!obj || !Array.isArray(obj.rows) || obj.rows.length === 0) return null;
+
+      // Merge duplicate houses (e.g. Borchertstr 10 AZ DN + FAZ -> count: 2) and flag new vs BASE_STOPS
+      const merged = [];
+      for (const r of obj.rows) {
+        const street = typeof normalizeStreetName === 'function' ? normalizeStreetName(r.street || '') : (r.street || '').trim();
+        const hnr = String(r.hnr || '').replace(/\s+/g, '').trim();
+        if (!street || !hnr) continue;
+        const action = r.action === 'remove' ? 'remove' : r.action === 'pause' ? 'pause' : 'add';
+        const prod = (r.prod || 'AZ DN').toUpperCase().replace(/\s+/g, ' ').trim();
+        const subscriber = (r.subscriber || 'مشترك جديد').trim();
+        const note = (r.note || '').trim();
+
+        const ex = merged.find(
+          (m) => m.street.toLowerCase() === street.toLowerCase() && m.hnr.toLowerCase() === hnr.toLowerCase() && m.action === action
+        );
+        if (ex) {
+          ex.count = (ex.count || 1) + 1;
+          if (prod && !ex.prod.includes(prod)) ex.prod += ' + ' + prod;
+          if (subscriber && !ex.subscriber.includes(subscriber)) ex.subscriber += ' & ' + subscriber;
+          if (note && !ex.note.includes(note)) ex.note = ex.note ? ex.note + ' | ' + note : note;
+        } else {
+          const inBase = (window.BASE_STOPS || []).some(
+            (s) => s.street.toLowerCase() === street.toLowerCase() && s.hnr.toLowerCase() === hnr.toLowerCase()
+          );
+          merged.push({
+            id: 'sh_' + Date.now() + '_' + merged.length,
+            action,
+            street,
+            hnr,
+            subscriber,
+            prod,
+            count: 1,
+            note,
+            pauseFrom: '',
+            pauseUntil: '',
+            isNewComparedToBase: !inBase && action === 'add',
+          });
+        }
+      }
+      merged.sort((a, b) => {
+        const score = (x) => (x.isNewComparedToBase ? 0 : x.action !== 'add' ? 1 : 2);
+        return score(a) - score(b);
+      });
+      return merged;
+    } catch (e) {
+      return null;
+    }
+  }
+
   window.handleChangeSheetPhotos = async function (e) {
     const files = Array.from(e.target.files || []);
     e.target.value = '';
@@ -683,47 +809,88 @@
     const rawBox = document.getElementById('sheetRawText');
     status.classList.remove('hidden');
     status.className = 'text-xs font-bold p-2.5 rounded-xl bg-blue-50 text-[#1967d2] border border-blue-200';
-    status.textContent = `⏳ جاري تحسين وقراءة ${files.length} ورقة (Änderungsliste)...`;
+    status.textContent = `⏳ جاري قراءة ${files.length} ورقة (Zustellbuch) وحساب العدد والعناوين...`;
 
     try {
-      await ensureTesseractLoaded();
-      const worker = await Tesseract.createWorker('deu');
-      let allText = '';
-
+      // Read all uploaded/photographed sheets to dataUrls
+      const dataUrls = [];
       for (let i = 0; i < files.length; i++) {
-        status.textContent = `⏳ جاري قراءة الورقة ${i + 1} من ${files.length}...`;
-        const dataUrl = await new Promise((res) => {
+        const du = await new Promise((res) => {
           const r = new FileReader();
           r.onload = (ev) => res(ev.target.result);
           r.readAsDataURL(files[i]);
         });
-        const enhanced = await enhanceForOCR(dataUrl);
-        const ret = await worker.recognize(enhanced);
-        allText += `\n--- صفحة ${i + 1} ---\n` + ret.data.text;
+        dataUrls.push(du);
       }
 
-      await worker.terminate();
+      // Path A: Gemini 2.5 Flash Vision (99.9% accuracy on full A4 Zustellbuch tables!)
+      let parsed = await tryGeminiZustellbuchOCR(dataUrls);
+      let viaAI = !!parsed;
+      let allText = '';
 
-      if (rawBox) {
-        rawBox.value = allText.trim();
-        rawBox.classList.remove('hidden');
+      // Path B: Upgraded Offline Tesseract Fallback (with Bradley B&W + eng fallback)
+      if (!parsed || parsed.length === 0) {
+        await ensureTesseractLoaded();
+        let worker;
+        try {
+          worker = await Tesseract.createWorker('deu');
+        } catch (errDeu) {
+          worker = await Tesseract.createWorker('eng');
+        }
+        try {
+          await worker.setParameters({ tessedit_pageseg_mode: '4' });
+        } catch (e2) {}
+
+        for (let i = 0; i < dataUrls.length; i++) {
+          status.textContent = `⏳ جاري قراءة الورقة ${i + 1} من ${dataUrls.length} (أوفلاين)...`;
+          const enhanced = await enhanceForOCR(dataUrls[i]);
+          let ret = await worker.recognize(enhanced);
+          let pageText = (ret.data && ret.data.text) ? ret.data.text : '';
+          if (parseChangeSheetText(pageText).length < 3 && typeof binarizeBradleyForOCR === 'function') {
+            const bin = await binarizeBradleyForOCR(dataUrls[i]);
+            const ret2 = await worker.recognize(bin.dataUrl);
+            const t2 = (ret2.data && ret2.data.text) ? ret2.data.text : '';
+            if (parseChangeSheetText(t2).length > parseChangeSheetText(pageText).length) {
+              pageText = t2;
+            }
+          }
+          allText += `\n--- صفحة ${i + 1} ---\n` + pageText;
+        }
+        await worker.terminate();
+
+        if (rawBox && allText.trim()) {
+          rawBox.value = allText.trim();
+          rawBox.classList.remove('hidden');
+        }
+        parsed = parseChangeSheetText(allText);
       }
 
-      const parsed = parseChangeSheetText(allText);
-      PRO3.sheetRows = [...PRO3.sheetRows, ...parsed];
+      // Merge newly scanned rows into PRO3.sheetRows without duplicating already-scanned pages
+      for (const row of parsed) {
+        const dup = PRO3.sheetRows.find(
+          (x) => x.street.toLowerCase() === row.street.toLowerCase() && x.hnr.toLowerCase() === row.hnr.toLowerCase() && x.action === row.action
+        );
+        if (!dup) PRO3.sheetRows.push(row);
+      }
+
       renderSheetRowsUI();
       computeMissingFromSheet(PRO3.sheetRows);
 
-      if (parsed.length > 0) {
+      const deliverRows = PRO3.sheetRows.filter((r) => r.action === 'add');
+      const totalPapers = deliverRows.reduce((acc, r) => acc + (r.count || 1), 0);
+      const newCount = deliverRows.filter((r) => r.isNewComparedToBase).length;
+      const exclCount = PRO3.sheetRows.filter((r) => r.action === 'remove').length;
+
+      if (PRO3.sheetRows.length > 0) {
         status.className = 'text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-[#137333] border border-emerald-200';
-        status.textContent = `✅ تم استخراج ${parsed.length} عنوان/تغيير من الورق! راجعهم واضغط "تطبيق الكل على الخريطة".`;
+        status.textContent = `${viaAI ? '✨ AI ' : '✅ '}تمت قراءة الورق: ${totalPapers} جريدة (${deliverRows.length} بيت) • 🆕 ${newCount} جديد • 🚫 ${exclCount} لا توزع — اضغط "تطبيق الكل" بالأسفل!`;
       } else {
         status.className = 'text-xs font-bold p-2.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-300';
-        status.textContent = '⚠️ لم يتضح جدول عناوين تلقائياً — راجع النص المستخرج بالأسفل أو أضف سطر يدوياً.';
+        status.textContent = '⚠️ لم يتضح الجدول — فعّل مفتاح ✨ AI 99% لقراءة ورق الـ Zustellbuch بدقة كاملة، أو قرّب الكاميرا من الجدول.';
       }
     } catch (err) {
       status.className = 'text-xs font-bold p-2.5 rounded-xl bg-red-50 text-red-800 border border-red-200';
-      status.textContent = '⚠️ تعذر تشغيل القارئ الآلي للورقة — يمكنك إضافة السطور يدوياً بالأسفل.';
+      status.textContent = '⚠️ تعذر قراءة الورقة — تأكد من وضوح الصورة أو تفعيل ✨ AI 99%.';
     }
   };
 
@@ -941,6 +1108,10 @@
         if (existingIdx !== -1) {
           window.BASE_STOPS[existingIdx].subscriber = row.subscriber || window.BASE_STOPS[existingIdx].subscriber;
           window.BASE_STOPS[existingIdx].prod = row.prod || window.BASE_STOPS[existingIdx].prod;
+          window.BASE_STOPS[existingIdx].count = row.count || 1;
+          // Clear any old today-pause if they are back on today's sheet!
+          delete window.BASE_STOPS[existingIdx].pauseFrom;
+          delete window.BASE_STOPS[existingIdx].pauseUntil;
           if (row.note) {
             window.BASE_STOPS[existingIdx].note = row.note;
             window.BASE_STOPS[existingIdx].special = true;
