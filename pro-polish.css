@@ -23,8 +23,12 @@ html, body {
   -webkit-overflow-scrolling: touch;
 }
 
+#topMapToolbar {
+  padding-top: max(8px, env(safe-area-inset-top)) !important;
+}
+
 #navHeader {
-  padding-top: max(10px, env(safe-area-inset-top)) !important;
+  padding-top: 8px !important;
   background: linear-gradient(135deg, #0d6e3a 0%, #10b981 100%) !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 6px 22px rgba(5, 150, 105, 0.32) !important;
