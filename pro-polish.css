@@ -50,23 +50,23 @@ html, body {
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45) !important;
 }
 
-/* 3. Frosted Glass Map Action Pills (Zero harsh white boxes in dark mode) */
+/* 3. Crisp Solid Map Action Pills (Zero fog/blur in dark mode) */
 body.dark-ui #topMapToolbar button {
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 body.dark-ui #topMapToolbar button.bg-white {
-  background: rgba(15, 23, 42, 0.84) !important;
-  color: #e2e8f0 !important;
-  border-color: rgba(148, 163, 184, 0.3) !important;
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.45) !important;
 }
 
 body.dark-ui #mapWrap .bottom-4.left-3 button.bg-white {
-  background: rgba(15, 23, 42, 0.88) !important;
-  color: #e2e8f0 !important;
-  border-color: rgba(148, 163, 184, 0.32) !important;
-  backdrop-filter: blur(10px);
+  background: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: rgba(148, 163, 184, 0.45) !important;
+  backdrop-filter: none !important;
 }
 
 /* 4. Refined Dark Drawer, Excluded Banner, Bag Counter & Shift Bar */
@@ -134,10 +134,10 @@ body.dark-ui #cardsList button.bg-slate-100:hover {
 
 /* 6. Floating Restore List Pill (Big Map Mode) */
 body.dark-ui #restoreListBar {
-  background: rgba(15, 23, 42, 0.92) !important;
+  background: #0f172a !important;
   color: #f8fafc !important;
   border-color: #10b981 !important;
-  backdrop-filter: blur(12px);
+  backdrop-filter: none !important;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
 }
 
@@ -161,12 +161,12 @@ body.dark-ui #restoreListBar {
   color: #ffffff !important;
 }
 
-/* 8. Real iOS Control Center Grid Tiles (Matches Approved Showcase!) */
+/* 8. Real iOS Control Center Grid Tiles (Crisp, Zero Blur) */
 #controlCenterModal > div {
-  background: rgba(13, 19, 34, 0.96) !important;
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  background: #0d1322 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(148, 163, 184, 0.25) !important;
 }
 
 #controlCenterModal .grid button {
