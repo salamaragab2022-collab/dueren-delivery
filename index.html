@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=50" />
-  <script src="./encrypted-data.js?v=50"></script>
-  <script src="./pro-features.js?v=50"></script>
-  <script src="./pro-suite-v2.js?v=50"></script>
-  <script src="./pro-suite-v3.js?v=50"></script>
-  <script src="./pro-field-pack.js?v=50"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=51" />
+  <script src="./encrypted-data.js?v=51"></script>
+  <script src="./pro-features.js?v=51"></script>
+  <script src="./pro-suite-v2.js?v=51"></script>
+  <script src="./pro-suite-v3.js?v=51"></script>
+  <script src="./pro-field-pack.js?v=51"></script>
 
   <style>
     :root {
@@ -814,8 +814,9 @@
           <div class="text-[11px] font-bold text-indigo-200">✨ قراءة ذكية بالذكاء الاصطناعي (اختياري — مجاني من Google AI Studio):</div>
           <div class="flex gap-1.5">
             <input type="password" id="geminiOcrKeyInput" dir="ltr" placeholder="AQ.... أو AIzaSy..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-400/40 bg-slate-900 text-white text-xs font-latin" />
-            <button type="button" onclick="saveGeminiOcrKey()" class="px-3 py-1.5 rounded-lg bg-indigo-500 text-white text-xs font-black">حفظ</button>
+            <button type="button" onclick="saveGeminiOcrKey()" class="px-3 py-1.5 rounded-lg bg-indigo-500 text-white text-xs font-black">حفظ واختبار</button>
           </div>
+          <div id="aiKeyStatusBadge" class="text-[11px] font-black hidden"></div>
         </div>
 
         <!-- Hidden Native Camera & Batch File Inputs -->
@@ -1382,8 +1383,9 @@
           <div class="text-[11px] font-black text-indigo-200">✨ مفتاح الذكاء الاصطناعي AI (مرة واحدة على موبايلك لقراءة الورق والجوابات بدقة 99%):</div>
           <div class="flex gap-1.5">
             <input type="password" id="sheetGeminiKeyInput" dir="ltr" placeholder="الصق المفتاح هنا (AQ.... أو AIzaSy...)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-400/40 bg-slate-900 text-white text-xs font-latin" />
-            <button type="button" onclick="saveGeminiOcrKeyFrom('sheetGeminiKeyInput')" class="px-3 py-1.5 rounded-lg bg-indigo-500 text-white text-xs font-black">حفظ</button>
+            <button type="button" onclick="saveGeminiOcrKeyFrom('sheetGeminiKeyInput')" class="px-3 py-1.5 rounded-lg bg-indigo-500 text-white text-xs font-black">حفظ واختبار</button>
           </div>
+          <div id="sheetAiKeyStatusBadge" class="text-[11px] font-black hidden"></div>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
@@ -3019,19 +3021,126 @@
       }
     }
 
+    function updateAiKeyStatusUI(state, msg) {
+      const btn = document.getElementById('aiOcrToggleBtn');
+      const b1 = document.getElementById('aiKeyStatusBadge');
+      const b2 = document.getElementById('sheetAiKeyStatusBadge');
+      const cls =
+        state === 'ok'
+          ? 'text-[11px] font-black text-emerald-300'
+          : state === 'err'
+          ? 'text-[11px] font-black text-red-300'
+          : 'text-[11px] font-black text-amber-300';
+      [b1, b2].forEach((el) => {
+        if (!el) return;
+        if (!msg) { el.classList.add('hidden'); return; }
+        el.className = cls;
+        el.textContent = msg;
+        el.classList.remove('hidden');
+      });
+      if (btn) {
+        if (state === 'ok') {
+          btn.className = 'py-2 px-2 rounded-xl bg-emerald-600 text-white text-[11px] font-black flex items-center justify-center gap-1 shadow';
+          btn.innerHTML = '<span>✅</span><span>AI شغال</span>';
+        } else {
+          btn.className = 'py-2 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black flex items-center justify-center gap-1 shadow';
+          btn.innerHTML = '<span>✨</span><span>AI 99%</span>';
+        }
+      }
+    }
+
+    // Unified Gemini Vision caller: supports BOTH Google AI Studio (AIza / Auth AQ.) AND Vertex AI Express (AQ.)
+    window.callGeminiGenerateContent = async function (bodyPayload, overrideKey) {
+      const apiKey = (overrideKey !== undefined ? overrideKey : (localStorage.getItem('dueren_gemini_ocr_key_v1') || '')).trim();
+      if (!apiKey) return { ok: false, error: 'NO_KEY' };
+
+      const candidates = [
+        {
+          id: 'aistudio_25_flash',
+          url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        },
+        {
+          id: 'vertex_express_25_flash',
+          url: `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          headers: { 'Content-Type': 'application/json' },
+        },
+        {
+          id: 'aistudio_25_flash_lite',
+          url: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        },
+      ];
+
+      // Put last known working endpoint first for zero-latency calls
+      const preferred = localStorage.getItem('dueren_gemini_endpoint_v1');
+      if (preferred) {
+        candidates.sort((a, b) => (a.id === preferred ? -1 : b.id === preferred ? 1 : 0));
+      }
+
+      let lastErr = 'فشل الاتصال بجوجل';
+      for (const ep of candidates) {
+        try {
+          const res = await fetch(ep.url, {
+            method: 'POST',
+            headers: ep.headers,
+            body: JSON.stringify(bodyPayload),
+          });
+          if (res.ok) {
+            const json = await res.json();
+            const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            if (txt) {
+              localStorage.setItem('dueren_gemini_endpoint_v1', ep.id);
+              return { ok: true, text: txt, endpoint: ep.id };
+            }
+          } else {
+            let errMsg = `HTTP ${res.status}`;
+            try {
+              const ej = await res.json();
+              if (ej?.error?.message) errMsg = `${res.status}: ${ej.error.message.slice(0, 90)}`;
+            } catch (e2) {}
+            lastErr = errMsg;
+          }
+        } catch (e) {
+          lastErr = 'لا يوجد اتصال بالإنترنت أو تم حظر الطلب';
+        }
+      }
+      return { ok: false, error: lastErr };
+    };
+
+    async function verifyAndSaveGeminiKey(rawVal) {
+      const val = (rawVal || '').trim();
+      if (!val) {
+        localStorage.removeItem('dueren_gemini_ocr_key_v1');
+        localStorage.removeItem('dueren_gemini_endpoint_v1');
+        updateAiKeyStatusUI('off', '');
+        showToast('تم مسح المفتاح والعودة للقراءة الأوفلاين');
+        return;
+      }
+      localStorage.setItem('dueren_gemini_ocr_key_v1', val);
+      localStorage.removeItem('dueren_gemini_endpoint_v1');
+      const i1 = document.getElementById('geminiOcrKeyInput');
+      const i2 = document.getElementById('sheetGeminiKeyInput');
+      if (i1) i1.value = val;
+      if (i2) i2.value = val;
+
+      updateAiKeyStatusUI('loading', '⏳ جاري اختبار المفتاح مع جوجل...');
+      const test = await window.callGeminiGenerateContent(
+        { contents: [{ parts: [{ text: 'Reply with OK' }] }] },
+        val
+      );
+      if (test.ok) {
+        updateAiKeyStatusUI('ok', '✅ المفتاح شغال 100% — الذكاء الاصطناعي جاهز للقراءة!');
+        showToast('✅ المفتاح شغال 100% — AI 99% مفعّل الآن!');
+      } else {
+        updateAiKeyStatusUI('err', `❌ المفتاح غير شغال (${test.error}) — تأكد منه من aistudio.google.com/apikey`);
+        showToast(`❌ المفتاح لم يعمل: ${test.error}`, 4500);
+      }
+    }
+
     function saveGeminiOcrKeyFrom(inputId) {
       const val = (document.getElementById(inputId)?.value || '').trim();
-      if (val) {
-        localStorage.setItem('dueren_gemini_ocr_key_v1', val);
-        const otherId = inputId === 'sheetGeminiKeyInput' ? 'geminiOcrKeyInput' : 'sheetGeminiKeyInput';
-        const other = document.getElementById(otherId);
-        if (other) other.value = val;
-        showToast('✨ تم حفظ المفتاح بنجاح على موبايلك (AI 99% مفعّل!)');
-      } else {
-        localStorage.removeItem('dueren_gemini_ocr_key_v1');
-        showToast('تم مسح المفتاح والعودة للقراءة الأوفلاين');
-      }
-      document.getElementById('aiOcrConfigBox')?.classList.add('hidden');
+      verifyAndSaveGeminiKey(val);
     }
 
     function saveGeminiOcrKey() {
@@ -3040,16 +3149,9 @@
 
     window.promptGeminiKeyQuick = function () {
       const cur = localStorage.getItem('dueren_gemini_ocr_key_v1') || '';
-      const entered = window.prompt('✨ الصق مفتاح Gemini AI هنا (يتحفظ على موبايلك فقط):', cur);
+      const entered = window.prompt('✨ الصق مفتاح Gemini AI هنا (سيتم اختباره فوراً وحفظه على موبايلك فقط):', cur);
       if (entered === null) return;
-      const v = entered.trim();
-      if (v) {
-        localStorage.setItem('dueren_gemini_ocr_key_v1', v);
-        showToast('✨ تم حفظ مفتاح AI بنجاح — القراءة الذكية 99% شغالة الآن!');
-      } else {
-        localStorage.removeItem('dueren_gemini_ocr_key_v1');
-        showToast('تم مسح المفتاح');
-      }
+      verifyAndSaveGeminiKey(entered);
     };
 
     function setLiveZoom(z) {
@@ -3643,32 +3745,27 @@
       try {
         const b64 = dataUrl.split(',')[1];
         if (!b64) return null;
-        const res = await fetch(
-          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': apiKey,
-            },
-            body: JSON.stringify({
-              contents: [{
-                parts: [
-                  {
-                    text: 'Extract ONLY the RECIPIENT (Empfänger) name, German street name, and exact house number from this German envelope/newspaper address label in Düren. COMPLETELY IGNORE sender (Absender), postage, barcodes, and company headers. Return ONLY valid JSON with keys: {"name":"","street":"","hnr":""}. Keep exact German spelling (e.g. Bürgewaldstraße, 53).'
-                  },
-                  { inline_data: { mime_type: 'image/png', data: b64 } }
-                ]
-              }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0 }
-            })
+        const call = await window.callGeminiGenerateContent({
+          contents: [{
+            parts: [
+              {
+                text: 'Extract ONLY the RECIPIENT (Empfänger) name, German street name, and exact house number from this German envelope/newspaper address label in Düren. COMPLETELY IGNORE sender (Absender), postage, barcodes, and company headers. Return ONLY valid JSON with keys: {"name":"","street":"","hnr":""}. Keep exact German spelling (e.g. Bürgewaldstraße, 53).'
+              },
+              { inline_data: { mime_type: 'image/png', data: b64 } }
+            ]
+          }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0 }
+        });
+        if (!call.ok || !call.text) {
+          if (call.error && call.error !== 'NO_KEY') {
+            updateAiKeyStatusUI('err', `❌ خطأ AI: ${call.error}`);
           }
-        );
-        if (!res.ok) return null;
-        const json = await res.json();
-        const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        const obj = JSON.parse(txt);
+          return null;
+        }
+        const cleanedTxt = call.text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const obj = JSON.parse(cleanedTxt);
         if (obj && (obj.street || obj.name)) {
+          updateAiKeyStatusUI('ok', '✅ AI شغال 100%');
           return {
             name: (obj.name || '').trim(),
             street: normalizeStreetName(obj.street || ''),
