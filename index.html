@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=60" />
-  <script src="./encrypted-data.js?v=60"></script>
-  <script src="./pro-features.js?v=60"></script>
-  <script src="./pro-suite-v2.js?v=60"></script>
-  <script src="./pro-suite-v3.js?v=60"></script>
-  <script src="./pro-field-pack.js?v=60"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=61" />
+  <script src="./encrypted-data.js?v=61"></script>
+  <script src="./pro-features.js?v=61"></script>
+  <script src="./pro-suite-v2.js?v=61"></script>
+  <script src="./pro-suite-v3.js?v=61"></script>
+  <script src="./pro-field-pack.js?v=61"></script>
 
   <style>
     :root {
@@ -119,24 +119,26 @@
 
     .gmaps-pin-hnr {
       position: absolute;
-      top: 9px;
+      top: 10px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 2;
       pointer-events: none;
       font-family: 'Roboto', sans-serif;
       font-weight: 900;
-      font-size: 11.5px;
+      font-size: 14px;
+      line-height: 1;
       color: #ffffff;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
       white-space: nowrap;
       direction: ltr;
     }
 
     .gmaps-pin-seq {
       position: absolute;
-      top: -5px;
-      right: -2px;
+      top: -13px;
+      left: 50%;
+      transform: translateX(-50%);
       z-index: 3;
       pointer-events: none;
       background: #202124;
@@ -144,11 +146,12 @@
       border: 1.5px solid #ffffff;
       border-radius: 9999px;
       font-family: 'Roboto', sans-serif;
-      font-size: 9px;
-      font-weight: 800;
-      padding: 0 4.5px;
-      line-height: 14px;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+      font-size: 8.5px;
+      font-weight: 900;
+      padding: 0 5px;
+      line-height: 13px;
+      white-space: nowrap;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
     }
 
     .gmaps-pin-note-dot {
@@ -1384,7 +1387,7 @@
   <div id="sheetScannerModal" class="fixed inset-0 z-[2220] hidden items-center justify-center bg-black/75 p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-purple-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v60)</h3>
+        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v61)</h3>
         <button type="button" onclick="closeSheetScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
@@ -1559,7 +1562,7 @@
             <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="cc-tile cc-tile-emerald"><span>⚙️</span><span>الساعات والمشتركين</span></button>
             <button type="button" onclick="closeControlCenter(); promptGeminiKeyQuick();" class="cc-tile cc-tile-purple"><span>✨</span><span>مفتاح AI 99%</span></button>
             <button type="button" onclick="closeControlCenter(); openResetModal();" class="cc-tile cc-tile-amber"><span>🔄</span><span>يوم جديد</span></button>
-            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v60)</span></button>
+            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v61)</span></button>
             <button type="button" onclick="lockAppNow()" class="cc-tile cc-tile-red"><span>🔒</span><span>قفل التطبيق</span></button>
           </div>
         </div>
@@ -1599,7 +1602,7 @@
           for (const k of keys) await caches.delete(k);
         }
       } catch (e) {}
-      window.location.replace(window.location.pathname + '?v=60&t=' + Date.now());
+      window.location.replace(window.location.pathname + '?v=61&t=' + Date.now());
     };
 
     let deferredInstallPrompt = null;
@@ -2100,18 +2103,16 @@
         return createTeardropIcon('🏖️', `#${stop.id}`, '#64748b', false, false, false, '');
       }
       const isDone = !!baseDone[stop.id];
-      const label = stop.count > 1 ? `${stop.hnr}(${stop.count}x)` : stop.hnr;
       const st = getProductStyle(stop.prod, 'base', false);
       const badge = stop.count > 1 ? `${stop.count}x ${st.badge}` : st.badge;
-      return createTeardropIcon(label, badge, st.color, isDone, stop.special, isTarget, stop.subscriber);
+      return createTeardropIcon(stop.hnr, badge, st.color, isDone, stop.special, isTarget, stop.subscriber);
     }
 
     function makeLetterPinIcon(letter, isTarget = false) {
       const isPaper = letter.kind === 'extra_paper';
       const st = getProductStyle(letter.paperName || '', isPaper ? 'extra_paper' : 'letter', !!letter.urgent);
-      const iconSym = isPaper ? '🗞️' : '✉️';
-      const badge = isPaper && letter.paperName ? letter.paperName.slice(0, 8) : st.badge;
-      return createTeardropIcon(`${iconSym}${letter.hnr}`, badge, st.color, !!letter.done, true, isTarget || (letter.urgent && !letter.done), letter.subscriber);
+      const badge = isPaper && letter.paperName ? `🗞️ ${letter.paperName.slice(0, 8)}` : st.badge;
+      return createTeardropIcon(letter.hnr, badge, st.color, !!letter.done, true, isTarget || (letter.urgent && !letter.done), letter.subscriber);
     }
 
     window.rebuildAllBaseMarkers = function () {
