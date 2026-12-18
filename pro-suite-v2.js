@@ -83,8 +83,11 @@
     const dlIn = document.getElementById('deadlineTimeInput');
     if (dlIn) dlIn.value = PRO2.deadlineHHMM;
     fetchDuerenWeather();
-    setInterval(fetchDuerenWeather, 15 * 60 * 1000);
-    setInterval(checkDeadlineGuard, 20 * 1000);
+    if (!PRO2._timersStarted) {
+      PRO2._timersStarted = true;
+      setInterval(fetchDuerenWeather, 15 * 60 * 1000);
+      setInterval(checkDeadlineGuard, 20 * 1000);
+    }
     updatePersonalBestBadge();
     renderSkippedPill();
   };
