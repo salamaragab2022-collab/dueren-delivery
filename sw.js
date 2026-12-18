@@ -1,6 +1,6 @@
-const APP_CACHE = 'dueren-zu01055-app-v50';
-const TILE_CACHE = 'dueren-zu01055-tiles-v50';
-const RUNTIME_CACHE = 'dueren-zu01055-runtime-v50';
+const APP_CACHE = 'dueren-zu01055-app-v51';
+const TILE_CACHE = 'dueren-zu01055-tiles-v51';
+const RUNTIME_CACHE = 'dueren-zu01055-runtime-v51';
 const MAX_TILES = 600;
 
 const CORE_ASSETS = [
@@ -66,7 +66,8 @@ self.addEventListener('fetch', (event) => {
     url.hostname.includes('photon.komoot.io') ||
     url.hostname.includes('nominatim.openstreetmap.org') ||
     url.hostname.includes('routing.openstreetmap.de') ||
-    url.hostname.includes('generativelanguage.googleapis.com')
+    url.hostname.includes('generativelanguage.googleapis.com') ||
+    url.hostname.includes('aiplatform.googleapis.com')
   ) {
     return;
   }
