@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=47" />
-  <script src="./encrypted-data.js?v=47"></script>
-  <script src="./pro-features.js?v=47"></script>
-  <script src="./pro-suite-v2.js?v=47"></script>
-  <script src="./pro-suite-v3.js?v=47"></script>
-  <script src="./pro-field-pack.js?v=47"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=48" />
+  <script src="./encrypted-data.js?v=48"></script>
+  <script src="./pro-features.js?v=48"></script>
+  <script src="./pro-suite-v2.js?v=48"></script>
+  <script src="./pro-suite-v3.js?v=48"></script>
+  <script src="./pro-field-pack.js?v=48"></script>
 
   <style>
     :root {
@@ -813,7 +813,7 @@
         <div id="aiOcrConfigBox" class="hidden p-2.5 rounded-xl border border-indigo-400/50 bg-indigo-950/30 space-y-1.5">
           <div class="text-[11px] font-bold text-indigo-200">✨ قراءة ذكية بالذكاء الاصطناعي (اختياري — مجاني من Google AI Studio):</div>
           <div class="flex gap-1.5">
-            <input type="password" id="geminiOcrKeyInput" dir="ltr" placeholder="AIzaSy..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-400/40 bg-slate-900 text-white text-xs font-latin" />
+            <input type="password" id="geminiOcrKeyInput" dir="ltr" placeholder="AQ.... أو AIzaSy..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-400/40 bg-slate-900 text-white text-xs font-latin" />
             <button type="button" onclick="saveGeminiOcrKey()" class="px-3 py-1.5 rounded-lg bg-indigo-500 text-white text-xs font-black">حفظ</button>
           </div>
         </div>
@@ -3613,10 +3613,13 @@
         const b64 = dataUrl.split(',')[1];
         if (!b64) return null;
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': apiKey,
+            },
             body: JSON.stringify({
               contents: [{
                 parts: [
