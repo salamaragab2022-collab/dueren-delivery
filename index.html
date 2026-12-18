@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=59" />
-  <script src="./encrypted-data.js?v=59"></script>
-  <script src="./pro-features.js?v=59"></script>
-  <script src="./pro-suite-v2.js?v=59"></script>
-  <script src="./pro-suite-v3.js?v=59"></script>
-  <script src="./pro-field-pack.js?v=59"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=60" />
+  <script src="./encrypted-data.js?v=60"></script>
+  <script src="./pro-features.js?v=60"></script>
+  <script src="./pro-suite-v2.js?v=60"></script>
+  <script src="./pro-suite-v3.js?v=60"></script>
+  <script src="./pro-field-pack.js?v=60"></script>
 
   <style>
     :root {
@@ -300,7 +300,7 @@
        0. PASSWORD LOCK SCREEN (AES-256 ENCRYPTED DATA)
        ========================================================= -->
   <div id="lockScreen" class="fixed inset-0 z-[5000] bg-gradient-to-br from-[#0f172a] via-[#137333] to-[#0b3d1e] flex items-center justify-center p-4">
-    <form onsubmit="submitPasswordUnlock(event)" class="w-full max-w-sm bg-white/95 backdrop-blur-md text-slate-900 rounded-3xl p-6 shadow-2xl space-y-4 border border-white/40">
+    <form onsubmit="submitPasswordUnlock(event)" class="w-full max-w-sm bg-white/95 text-slate-900 rounded-3xl p-6 shadow-2xl space-y-4 border border-white/40">
       <div class="text-center space-y-1.5">
         <div class="w-16 h-16 mx-auto rounded-2xl bg-[#137333] text-white flex items-center justify-center text-3xl shadow-lg">🔒</div>
         <h1 class="text-lg font-black text-slate-900">تطبيق التوزيع المحمي</h1>
@@ -537,7 +537,7 @@
         id="proCompassDial"
         onclick="toggleCompassMode()"
         title="بوصلة احترافية — اضغط لإعادة الخريطة للشمال"
-        class="hidden absolute top-14 left-3 z-[950] w-16 h-16 rounded-full bg-slate-900/90 text-white border-2 border-white/80 shadow-2xl flex-col items-center justify-center backdrop-blur-md active:scale-95 transition"
+        class="hidden absolute top-14 left-3 z-[950] w-16 h-16 rounded-full bg-slate-900/90 text-white border-2 border-white/80 shadow-2xl flex-col items-center justify-center active:scale-95 transition"
       >
         <!-- Rotating Cardinal Rose Ring -->
         <div id="compassRoseRing" class="absolute inset-0.5 rounded-full pointer-events-none" style="will-change: transform;">
@@ -981,7 +981,7 @@
   <!-- =========================================================
        5. NEW DAY RESET MODAL (REPLACES NATIVE CONFIRM)
        ========================================================= -->
-  <div id="resetModal" class="fixed inset-0 z-[2100] hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+  <div id="resetModal" class="fixed inset-0 z-[2100] hidden items-center justify-center bg-black/70 p-4">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-sm rounded-2xl border p-5 shadow-2xl space-y-4">
       <div class="flex items-center gap-2">
         <span class="text-2xl">🌅</span>
@@ -1017,7 +1017,7 @@
   <!-- =========================================================
        6. PRO TOOLS HUB MODAL (FEATURES #1-#20)
        ========================================================= -->
-  <div id="proToolsModal" class="fixed inset-0 z-[2150] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+  <div id="proToolsModal" class="fixed inset-0 z-[2150] hidden items-center justify-center bg-black/75 p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between shrink-0">
         <h2 id="proModalTitle" class="text-sm sm:text-base font-black">⚙️ الأدوات الاحترافية (Düren Pro)</h2>
@@ -1252,7 +1252,7 @@
   </div>
 
   <!-- Subscriber Add/Edit/Urlaub Modal (Feature #9) -->
-  <div id="subscriberModal" class="fixed inset-0 z-[2200] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+  <div id="subscriberModal" class="fixed inset-0 z-[2200] hidden items-center justify-center bg-black/75 p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-md max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-[#137333] text-white px-4 py-3 flex items-center justify-between">
         <h3 id="subModalTitle" class="text-sm font-black">✏️ تعديل مشترك</h3>
@@ -1336,7 +1336,7 @@
   </div>
 
   <!-- Issue Log Modal (Feature #11) -->
-  <div id="issueModal" class="fixed inset-0 z-[2250] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+  <div id="issueModal" class="fixed inset-0 z-[2250] hidden items-center justify-center bg-black/75 p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-sm rounded-2xl border shadow-2xl overflow-hidden">
       <div class="bg-red-600 text-white px-4 py-3 flex items-center justify-between">
         <h3 class="text-sm font-black">🛡️ تسجيل مشكلة (إثبات Reklamation)</h3>
@@ -1381,10 +1381,10 @@
   <input type="file" id="mailboxPhotoInput" accept="image/*" capture="environment" class="hidden" onchange="handleMailboxPhotoSelected(event)" />
 
   <!-- Daily Change-Sheet Scanner Modal (Änderungsliste — 1–2+ Pages) -->
-  <div id="sheetScannerModal" class="fixed inset-0 z-[2220] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+  <div id="sheetScannerModal" class="fixed inset-0 z-[2220] hidden items-center justify-center bg-black/75 p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-purple-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v59)</h3>
+        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v60)</h3>
         <button type="button" onclick="closeSheetScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
@@ -1490,7 +1490,7 @@
   </div>
 
   <!-- #32 Rain-Lock Touch Guard Overlay -->
-  <div id="rainLockOverlay" class="hidden fixed inset-0 z-[4100] bg-slate-950/75 backdrop-blur-sm flex-col items-center justify-between p-6 text-white">
+  <div id="rainLockOverlay" class="hidden fixed inset-0 z-[4100] bg-slate-950/75 flex-col items-center justify-between p-6 text-white">
     <div class="w-full flex items-center justify-between">
       <span class="text-xs font-black bg-blue-600 px-3 py-1.5 rounded-full">🌧️ قفل المطر نشط (منع اللمس العرضي)</span>
       <button type="button" onclick="toggleRainLock()" class="px-4 py-2 rounded-full bg-white text-slate-950 text-xs font-black">🔓 فك القفل</button>
@@ -1559,7 +1559,7 @@
             <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="cc-tile cc-tile-emerald"><span>⚙️</span><span>الساعات والمشتركين</span></button>
             <button type="button" onclick="closeControlCenter(); promptGeminiKeyQuick();" class="cc-tile cc-tile-purple"><span>✨</span><span>مفتاح AI 99%</span></button>
             <button type="button" onclick="closeControlCenter(); openResetModal();" class="cc-tile cc-tile-amber"><span>🔄</span><span>يوم جديد</span></button>
-            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v59)</span></button>
+            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v60)</span></button>
             <button type="button" onclick="lockAppNow()" class="cc-tile cc-tile-red"><span>🔒</span><span>قفل التطبيق</span></button>
           </div>
         </div>
@@ -1599,7 +1599,7 @@
           for (const k of keys) await caches.delete(k);
         }
       } catch (e) {}
-      window.location.replace(window.location.pathname + '?v=59&t=' + Date.now());
+      window.location.replace(window.location.pathname + '?v=60&t=' + Date.now());
     };
 
     let deferredInstallPrompt = null;
@@ -3532,11 +3532,13 @@
       document.getElementById('liveVideoBox').classList.add('hidden');
     }
 
-    function captureFromVideo() {
+    async function captureFromVideo() {
       const cropCanvas = captureCroppedVideoDataUrl();
       if (!cropCanvas) return;
       stopLiveWebcam();
-      processLetterImage(cropCanvas.toDataURL('image/png'));
+      // Fast direct JPEG compression (~45KB) instead of slow 2MB PNG!
+      const fastJpg = await fastShrinkDataUrlForAI(cropCanvas, 820, 0.76);
+      processLetterImage(fastJpg);
     }
 
     function handleImageFile(e) {
