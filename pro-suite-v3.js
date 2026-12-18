@@ -733,10 +733,19 @@ Rules:
       }
 
       if (typeof window.callGeminiGenerateContent !== 'function') return null;
-      const call = await window.callGeminiGenerateContent({
+      const sheetPayload = {
         contents: [{ parts }],
-        generationConfig: { responseMimeType: 'application/json', temperature: 0 },
-      });
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0,
+          thinkingConfig: { thinkingBudget: 0 },
+        },
+      };
+      let call = await window.callGeminiGenerateContent(sheetPayload);
+      if (!call.ok && /thinking/i.test(call.error || '')) {
+        delete sheetPayload.generationConfig.thinkingConfig;
+        call = await window.callGeminiGenerateContent(sheetPayload);
+      }
       if (!call.ok || !call.text) {
         const b = document.getElementById('sheetAiKeyStatusBadge');
         if (b && call.error && call.error !== 'NO_KEY') {
