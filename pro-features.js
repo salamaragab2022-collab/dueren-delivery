@@ -178,11 +178,9 @@
 
     try {
       const data = await decryptAppPayload(pass);
-      if (remember) {
-        try { localStorage.setItem(K.SESSION_AUTH, btoa(unescape(encodeURIComponent(pass.toLowerCase())))); } catch (ex) {}
-      } else {
-        try { sessionStorage.setItem(K.SESSION_AUTH, btoa(unescape(encodeURIComponent(pass.toLowerCase())))); } catch (ex) {}
-      }
+      // Always require password on every open (never persist session auth)
+      try { localStorage.removeItem(K.SESSION_AUTH); } catch (ex) {}
+      try { sessionStorage.removeItem(K.SESSION_AUTH); } catch (ex) {}
       completeUnlock(data);
     } catch (err) {
       errEl.textContent = '❌ كلمة السر غير صحيحة — حاول مرة أخرى.';
@@ -251,16 +249,9 @@
   }
 
   window.tryAutoUnlock = async function () {
-    const saved = sessionStorage.getItem(K.SESSION_AUTH) || localStorage.getItem(K.SESSION_AUTH);
-    if (!saved) return;
-    try {
-      const pass = decodeURIComponent(escape(atob(saved)));
-      const data = await decryptAppPayload(pass);
-      completeUnlock(data);
-    } catch (e) {
-      localStorage.removeItem(K.SESSION_AUTH);
-      sessionStorage.removeItem(K.SESSION_AUTH);
-    }
+    // Always show password lock screen on every open
+    try { localStorage.removeItem(K.SESSION_AUTH); } catch (e) {}
+    try { sessionStorage.removeItem(K.SESSION_AUTH); } catch (e) {}
   };
 
   window.lockAppNow = function () {
