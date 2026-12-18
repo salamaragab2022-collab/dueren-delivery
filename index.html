@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=49" />
-  <script src="./encrypted-data.js?v=49"></script>
-  <script src="./pro-features.js?v=49"></script>
-  <script src="./pro-suite-v2.js?v=49"></script>
-  <script src="./pro-suite-v3.js?v=49"></script>
-  <script src="./pro-field-pack.js?v=49"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=50" />
+  <script src="./encrypted-data.js?v=50"></script>
+  <script src="./pro-features.js?v=50"></script>
+  <script src="./pro-suite-v2.js?v=50"></script>
+  <script src="./pro-suite-v3.js?v=50"></script>
+  <script src="./pro-field-pack.js?v=50"></script>
 
   <style>
     :root {
@@ -1374,7 +1374,16 @@
 
       <div class="p-3.5 overflow-y-auto space-y-3">
         <div class="text-xs p-2.5 rounded-xl border leading-relaxed" style="background: var(--surface-2); border-color: var(--border); color: var(--muted);">
-          صوّر <b>ورقة أو ورقتين التغييرات اليومية</b> اللي بتيجي مع الجرائد (Zugang / Neu / Urlaub / Abgang) — التطبيق هيقرأ كل الأسماء والعناوين وأسماء الجرائد ويضيفهم للخريطة والقائمة تلقائياً!
+          صوّر أو ارفع <b>ورقتين الـ Zustellbuch</b> — التطبيق هيحسب العدد ويقرأ كل الأسماء والعناوين ويطلع الجداد والملغيين مرة واحدة!
+        </div>
+
+        <!-- Direct AI Key Box inside Zustellbuch Scanner too -->
+        <div class="p-2.5 rounded-xl border border-indigo-400/50 bg-indigo-950/30 space-y-1.5">
+          <div class="text-[11px] font-black text-indigo-200">✨ مفتاح الذكاء الاصطناعي AI (مرة واحدة على موبايلك لقراءة الورق والجوابات بدقة 99%):</div>
+          <div class="flex gap-1.5">
+            <input type="password" id="sheetGeminiKeyInput" dir="ltr" placeholder="الصق المفتاح هنا (AQ.... أو AIzaSy...)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-indigo-400/40 bg-slate-900 text-white text-xs font-latin" />
+            <button type="button" onclick="saveGeminiOcrKeyFrom('sheetGeminiKeyInput')" class="px-3 py-1.5 rounded-lg bg-indigo-500 text-white text-xs font-black">حفظ</button>
+          </div>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
@@ -1530,6 +1539,7 @@
           <div class="grid grid-cols-2 gap-2.5">
             <button type="button" id="langPill" onclick="toggleAppLanguage()" class="cc-tile"><span>🌐</span><span id="langPillText" class="font-latin">DE</span></button>
             <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="cc-tile cc-tile-emerald"><span>⚙️</span><span>الساعات والمشتركين</span></button>
+            <button type="button" onclick="closeControlCenter(); promptGeminiKeyQuick();" class="cc-tile cc-tile-purple"><span>✨</span><span>مفتاح AI 99%</span></button>
             <button type="button" onclick="closeControlCenter(); openResetModal();" class="cc-tile cc-tile-amber"><span>🔄</span><span>يوم جديد</span></button>
             <button type="button" onclick="lockAppNow()" class="cc-tile cc-tile-red"><span>🔒</span><span>قفل التطبيق</span></button>
           </div>
@@ -3009,17 +3019,38 @@
       }
     }
 
-    function saveGeminiOcrKey() {
-      const val = (document.getElementById('geminiOcrKeyInput')?.value || '').trim();
+    function saveGeminiOcrKeyFrom(inputId) {
+      const val = (document.getElementById(inputId)?.value || '').trim();
       if (val) {
         localStorage.setItem('dueren_gemini_ocr_key_v1', val);
-        showToast('✨ تم تفعيل القراءة الذكية AI (دقة 99%)');
+        const otherId = inputId === 'sheetGeminiKeyInput' ? 'geminiOcrKeyInput' : 'sheetGeminiKeyInput';
+        const other = document.getElementById(otherId);
+        if (other) other.value = val;
+        showToast('✨ تم حفظ المفتاح بنجاح على موبايلك (AI 99% مفعّل!)');
       } else {
         localStorage.removeItem('dueren_gemini_ocr_key_v1');
-        showToast('تم العودة للقراءة الأوفلاين المزدوجة');
+        showToast('تم مسح المفتاح والعودة للقراءة الأوفلاين');
       }
       document.getElementById('aiOcrConfigBox')?.classList.add('hidden');
     }
+
+    function saveGeminiOcrKey() {
+      saveGeminiOcrKeyFrom('geminiOcrKeyInput');
+    }
+
+    window.promptGeminiKeyQuick = function () {
+      const cur = localStorage.getItem('dueren_gemini_ocr_key_v1') || '';
+      const entered = window.prompt('✨ الصق مفتاح Gemini AI هنا (يتحفظ على موبايلك فقط):', cur);
+      if (entered === null) return;
+      const v = entered.trim();
+      if (v) {
+        localStorage.setItem('dueren_gemini_ocr_key_v1', v);
+        showToast('✨ تم حفظ مفتاح AI بنجاح — القراءة الذكية 99% شغالة الآن!');
+      } else {
+        localStorage.removeItem('dueren_gemini_ocr_key_v1');
+        showToast('تم مسح المفتاح');
+      }
+    };
 
     function setLiveZoom(z) {
       liveZoomLevel = z;
