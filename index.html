@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=53" />
-  <script src="./encrypted-data.js?v=53"></script>
-  <script src="./pro-features.js?v=53"></script>
-  <script src="./pro-suite-v2.js?v=53"></script>
-  <script src="./pro-suite-v3.js?v=53"></script>
-  <script src="./pro-field-pack.js?v=53"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=54" />
+  <script src="./encrypted-data.js?v=54"></script>
+  <script src="./pro-features.js?v=54"></script>
+  <script src="./pro-suite-v2.js?v=54"></script>
+  <script src="./pro-suite-v3.js?v=54"></script>
+  <script src="./pro-field-pack.js?v=54"></script>
 
   <style>
     :root {
@@ -1369,7 +1369,7 @@
   <div id="sheetScannerModal" class="fixed inset-0 z-[2220] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-purple-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورقة الجرائد اليومية (Änderungsliste)</h3>
+        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v54)</h3>
         <button type="button" onclick="closeSheetScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
@@ -1543,6 +1543,7 @@
             <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="cc-tile cc-tile-emerald"><span>⚙️</span><span>الساعات والمشتركين</span></button>
             <button type="button" onclick="closeControlCenter(); promptGeminiKeyQuick();" class="cc-tile cc-tile-purple"><span>✨</span><span>مفتاح AI 99%</span></button>
             <button type="button" onclick="closeControlCenter(); openResetModal();" class="cc-tile cc-tile-amber"><span>🔄</span><span>يوم جديد</span></button>
+            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v54)</span></button>
             <button type="button" onclick="lockAppNow()" class="cc-tile cc-tile-red"><span>🔒</span><span>قفل التطبيق</span></button>
           </div>
         </div>
@@ -1565,11 +1566,25 @@
         window.location.reload();
       });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').then((reg) => {
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then((reg) => {
           reg.update().catch(() => {});
         }).catch(() => {});
       });
     }
+
+    window.forceHardUpdateApp = async function () {
+      try {
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          for (const r of regs) await r.unregister();
+        }
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          for (const k of keys) await caches.delete(k);
+        }
+      } catch (e) {}
+      window.location.replace(window.location.pathname + '?v=54&t=' + Date.now());
+    };
 
     let deferredInstallPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -3049,97 +3064,99 @@
       }
     }
 
-    // Unified Gemini Vision caller: auto-discovers the active Flash model for the user's key (future-proof!)
+    // Unified Gemini Vision caller: discovers the exact live Flash model from Google for the user's key!
     window.callGeminiGenerateContent = async function (bodyPayload, overrideKey) {
       const apiKey = (overrideKey !== undefined ? overrideKey : (localStorage.getItem('dueren_gemini_ocr_key_v1') || '')).trim();
       if (!apiKey) return { ok: false, error: 'NO_KEY' };
 
-      const makeEp = (model, isVertex) =>
-        isVertex
-          ? {
-              id: `vertex:${model}`,
-              url: `https://aiplatform.googleapis.com/v1/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`,
-              headers: { 'Content-Type': 'application/json' },
-            }
-          : {
-              id: `aistudio:${model}`,
-              url: `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-            };
-
-      const defaultModels = [
-        'gemini-3.8-flash',
-        'gemini-3.7-flash',
-        'gemini-2.5-flash',
-        'gemini-3-flash-preview',
-        'gemini-2.0-flash',
-      ];
-      const candidates = [];
-      const preferred = localStorage.getItem('dueren_gemini_endpoint_v2');
-      if (preferred && preferred.includes(':')) {
-        const [kind, mdl] = preferred.split(':');
-        candidates.push(makeEp(mdl, kind === 'vertex'));
-      }
-      for (const m of defaultModels) {
-        if (!candidates.some((c) => c.id === `aistudio:${m}`)) candidates.push(makeEp(m, false));
-      }
-      for (const m of ['gemini-3.8-flash', 'gemini-2.5-flash', 'gemini-2.0-flash']) {
-        if (!candidates.some((c) => c.id === `vertex:${m}`)) candidates.push(makeEp(m, true));
-      }
-
-      const tryEp = async (ep) => {
-        const res = await fetch(ep.url, {
+      const tryModel = async (modelName) => {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`;
+        const res = await fetch(url, {
           method: 'POST',
-          headers: ep.headers,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
           body: JSON.stringify(bodyPayload),
         });
         if (res.ok) {
           const json = await res.json();
           const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
           if (txt) {
-            localStorage.setItem('dueren_gemini_endpoint_v2', ep.id);
-            return { ok: true, text: txt, endpoint: ep.id };
+            localStorage.setItem('dueren_gemini_model_v3', modelName);
+            return { ok: true, text: txt, model: modelName };
           }
         }
         let errMsg = `HTTP ${res.status}`;
         try {
           const ej = await res.json();
-          if (ej?.error?.message) errMsg = `${res.status}: ${ej.error.message.slice(0, 90)}`;
+          if (ej?.error?.message) errMsg = `${res.status}: ${ej.error.message.slice(0, 110)}`;
         } catch (e2) {}
         return { ok: false, status: res.status, error: errMsg };
       };
 
-      let lastErr = 'فشل الاتصال بجوجل';
-      for (const ep of candidates) {
+      // 1) Fast path: try previously discovered working model first
+      const cachedModel = localStorage.getItem('dueren_gemini_model_v3');
+      if (cachedModel) {
         try {
-          const r = await tryEp(ep);
+          const r = await tryModel(cachedModel);
           if (r.ok) return r;
-          lastErr = r.error;
-        } catch (e) {
-          lastErr = 'لا يوجد اتصال بالإنترنت أو تم حظر الطلب';
-        }
+        } catch (e) {}
       }
 
-      // Dynamic Model Auto-Discovery via ListModels if all static names returned 404
+      // 2) Live Model Auto-Discovery directly from Google AI Studio for THIS key
+      let discovered = [];
+      let listErr = '';
       try {
         const lmRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
           headers: { 'x-goog-api-key': apiKey },
         });
         if (lmRes.ok) {
           const lm = await lmRes.json();
-          const models = (lm.models || [])
+          discovered = (lm.models || [])
             .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
             .map((m) => (m.name || '').replace(/^models\//, ''))
-            .filter((n) => /gemini/i.test(n) && !/embedding|imagen|veo|tts|audio/i.test(n));
-          models.sort((a, b) => (/flash/i.test(b) ? 1 : 0) - (/flash/i.test(a) ? 1 : 0));
-          for (const discovered of models.slice(0, 3)) {
-            const ep = makeEp(discovered, false);
-            const r = await tryEp(ep);
-            if (r.ok) return r;
-            lastErr = r.error;
-          }
+            .filter((n) => /^gemini-/i.test(n) && !/embedding|imagen|veo|tts|audio|robotics|computer-use|deep-research|aqa/i.test(n));
+          // Rank newest Flash models first (excluding deprecated -lite unless nothing else)
+          const scoreModel = (n) => {
+            let s = 0;
+            if (/flash/i.test(n)) s += 50;
+            if (/lite/i.test(n)) s -= 20;
+            if (/2\.5|3\.|4\./.test(n)) s += 30;
+            if (/latest/i.test(n)) s += 15;
+            if (/preview|exp/i.test(n)) s -= 5;
+            return s;
+          };
+          discovered.sort((a, b) => scoreModel(b) - scoreModel(a));
+        } else {
+          let em = `HTTP ${lmRes.status}`;
+          try {
+            const ej = await lmRes.json();
+            if (ej?.error?.message) em = `${lmRes.status}: ${ej.error.message.slice(0, 110)}`;
+          } catch (e2) {}
+          listErr = em;
         }
-      } catch (e) {}
+      } catch (e) {
+        listErr = 'لا يوجد اتصال بالإنترنت';
+      }
+
+      const fallbackList = [
+        ...discovered.slice(0, 6),
+        'gemini-flash-latest',
+        'gemini-2.5-flash',
+        'gemini-3-flash-preview',
+        'gemini-2.0-flash',
+      ].filter((v, i, a) => v && a.indexOf(v) === i);
+
+      let lastErr = listErr || 'فشل الاتصال بجوجل';
+      for (const mdl of fallbackList) {
+        try {
+          const r = await tryModel(mdl);
+          if (r.ok) return r;
+          lastErr = r.error;
+          // If 401/403 (invalid key), stop immediately and report exact error
+          if (r.status === 401 || r.status === 403) break;
+        } catch (e) {
+          lastErr = 'تعذر الاتصال بخادم جوجل';
+        }
+      }
 
       return { ok: false, error: lastErr };
     };
@@ -3154,20 +3171,20 @@
         return;
       }
       localStorage.setItem('dueren_gemini_ocr_key_v1', val);
-      localStorage.removeItem('dueren_gemini_endpoint_v2');
+      localStorage.removeItem('dueren_gemini_model_v3');
       const i1 = document.getElementById('geminiOcrKeyInput');
       const i2 = document.getElementById('sheetGeminiKeyInput');
       if (i1) i1.value = val;
       if (i2) i2.value = val;
 
-      updateAiKeyStatusUI('loading', '⏳ جاري اختبار المفتاح مع جوجل...');
+      updateAiKeyStatusUI('loading', '⏳ جاري اختبار المفتاح واكتشاف أحدث موديل من جوجل...');
       const test = await window.callGeminiGenerateContent(
         { contents: [{ parts: [{ text: 'Reply with OK' }] }] },
         val
       );
       if (test.ok) {
-        updateAiKeyStatusUI('ok', '✅ المفتاح شغال 100% — الذكاء الاصطناعي جاهز للقراءة!');
-        showToast('✅ المفتاح شغال 100% — AI 99% مفعّل الآن!');
+        updateAiKeyStatusUI('ok', `✅ المفتاح شغال 100% (${test.model || 'Gemini'}) — جاهز للقراءة!`);
+        showToast(`✅ المفتاح شغال 100% (${test.model || 'Gemini'})!`);
       } else {
         updateAiKeyStatusUI('err', `❌ المفتاح غير شغال (${test.error}) — تأكد منه من aistudio.google.com/apikey`);
         showToast(`❌ المفتاح لم يعمل: ${test.error}`, 4500);
