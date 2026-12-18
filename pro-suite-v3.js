@@ -1053,9 +1053,11 @@ Rules:
       const hnr = (row.hnr || '').trim();
       if (!street || !hnr) continue;
 
-      const existingIdx = window.BASE_STOPS.findIndex(
-        (s) => s.street.toLowerCase() === street.toLowerCase() && s.hnr.toLowerCase() === hnr.toLowerCase()
-      );
+      const existingIdx = window.BASE_STOPS.findIndex((s) => {
+        const stA = typeof streetStemFolded === 'function' ? streetStemFolded(s.street) : (s.street || '').toLowerCase();
+        const stB = typeof streetStemFolded === 'function' ? streetStemFolded(street) : street.toLowerCase();
+        return stA === stB && (s.hnr || '').toLowerCase().replace(/\s+/g, '') === hnr.toLowerCase().replace(/\s+/g, '');
+      });
 
       if (row.action === 'remove') {
         let exLat = null, exLng = null;
@@ -1137,7 +1139,35 @@ Rules:
       }
     }
 
+    // If a full daily Zustellbuch (>= 6 delivery rows) was scanned, auto-pause any old stops NOT on today's sheet
+    // so today's map & bag count match today's exact Zustellbuch 100%!
+    const scannedAddRows = PRO3.sheetRows.filter((r) => r.action === 'add' && r.street && r.hnr);
+    if (scannedAddRows.length >= 6) {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const normKey = (st, hn) =>
+        (typeof streetStemFolded === 'function' ? streetStemFolded(st) : (st || '').toLowerCase()) +
+        '|' +
+        (hn || '').toLowerCase().replace(/\s+/g, '');
+      const scannedSet = new Set(scannedAddRows.map((r) => normKey(r.street, r.hnr)));
+      for (const s of window.BASE_STOPS) {
+        if (!scannedSet.has(normKey(s.street, s.hnr))) {
+          s.pauseFrom = todayStr;
+          s.pauseUntil = todayStr;
+          paused++;
+        }
+      }
+    }
+
     localStorage.setItem('dueren_pro_custom_stops_v1', JSON.stringify(window.BASE_STOPS));
+    // Also sync into active Bezirk registry (pro-suite-v2) so reloads NEVER overwrite with stale stops!
+    try {
+      const bz = JSON.parse(localStorage.getItem('dueren_pro2_bezirks_v1') || '{}');
+      const act = localStorage.getItem('dueren_pro2_active_bezirk_v1') || 'ZU01055';
+      if (bz[act]) {
+        bz[act].stops = window.BASE_STOPS;
+        localStorage.setItem('dueren_pro2_bezirks_v1', JSON.stringify(bz));
+      }
+    } catch (e) {}
     try { localStorage.setItem(K3.EXCLUDED_LIST, JSON.stringify(PRO3.excludedList)); } catch (e) {}
     if (typeof window.markTodaysWorkSheetLoaded === 'function') window.markTodaysWorkSheetLoaded();
     if (typeof window.rebuildAllBaseMarkers === 'function') window.rebuildAllBaseMarkers();
@@ -1148,9 +1178,9 @@ Rules:
     PRO3.sheetRows = [];
     renderSheetRowsUI();
     btn.disabled = false;
-    btn.textContent = '✓ تطبيق كل التغييرات على الخريطة والقائمة';
+    btn.textContent = '✓ تطبيق وحفظ كل العناوين على الخريطة والقائمة';
     closeSheetScannerModal();
 
-    showToast(`📄 تم التطبيق! (+${added} جديد • 🏖️ ${paused} إجازة • ❌ ${removed} إيقاف)`, 4500);
+    showToast(`📄 تم الحفظ والتطبيق! (${added} في جدول اليوم • 🏖️ ${paused} غير موجود اليوم • ❌ ${removed} لا توزع)`, 5000);
   };
 })();
