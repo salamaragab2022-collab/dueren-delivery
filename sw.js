@@ -1,6 +1,6 @@
-const APP_CACHE = 'dueren-zu01055-app-v53';
-const TILE_CACHE = 'dueren-zu01055-tiles-v53';
-const RUNTIME_CACHE = 'dueren-zu01055-runtime-v53';
+const APP_CACHE = 'dueren-zu01055-app-v54';
+const TILE_CACHE = 'dueren-zu01055-tiles-v54';
+const RUNTIME_CACHE = 'dueren-zu01055-runtime-v54';
 const MAX_TILES = 600;
 
 const CORE_ASSETS = [
@@ -72,10 +72,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests: Network-first with offline fallback to cached index.html
+  // Navigation requests: Network-first (no-store) with offline fallback to cached index.html
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-store' })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
