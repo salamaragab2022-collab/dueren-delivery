@@ -732,24 +732,22 @@ Rules:
         }
       }
 
-      const res = await fetch(
-        'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': apiKey,
-          },
-          body: JSON.stringify({
-            contents: [{ parts }],
-            generationConfig: { responseMimeType: 'application/json', temperature: 0 },
-          }),
+      if (typeof window.callGeminiGenerateContent !== 'function') return null;
+      const call = await window.callGeminiGenerateContent({
+        contents: [{ parts }],
+        generationConfig: { responseMimeType: 'application/json', temperature: 0 },
+      });
+      if (!call.ok || !call.text) {
+        const b = document.getElementById('sheetAiKeyStatusBadge');
+        if (b && call.error && call.error !== 'NO_KEY') {
+          b.className = 'text-[11px] font-black text-red-300';
+          b.textContent = `❌ خطأ AI: ${call.error}`;
+          b.classList.remove('hidden');
         }
-      );
-      if (!res.ok) return null;
-      const json = await res.json();
-      const txt = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const obj = JSON.parse(txt);
+        return null;
+      }
+      const cleanedTxt = call.text.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      const obj = JSON.parse(cleanedTxt);
       if (!obj || !Array.isArray(obj.rows) || obj.rows.length === 0) return null;
 
       // Merge duplicate houses (e.g. Borchertstr 10 AZ DN + FAZ -> count: 2) and flag new vs BASE_STOPS
