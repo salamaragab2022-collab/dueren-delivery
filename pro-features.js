@@ -254,6 +254,25 @@
     try { sessionStorage.removeItem(K.SESSION_AUTH); } catch (e) {}
   };
 
+  // Auto-lock immediately whenever the app is closed / backgrounded on iPhone PWA or browser
+  // (Guards against iOS native file/photo picker so uploading Zustellbuch never locks you out!)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && PRO.unlocked && !window._isPickingFileOrCamera) {
+      try { localStorage.removeItem(K.SESSION_AUTH); } catch (e) {}
+      try { sessionStorage.removeItem(K.SESSION_AUTH); } catch (e) {}
+      PRO.unlocked = false;
+      const lockEl = document.getElementById('lockScreen');
+      const inp = document.getElementById('lockPassInput');
+      const err = document.getElementById('lockErrorMsg');
+      if (inp) inp.value = '';
+      if (err) err.classList.add('hidden');
+      if (lockEl) lockEl.classList.remove('hidden');
+    }
+  });
+  window.addEventListener('focus', () => {
+    setTimeout(() => { window._isPickingFileOrCamera = false; }, 1200);
+  });
+
   window.lockAppNow = function () {
     localStorage.removeItem(K.SESSION_AUTH);
     sessionStorage.removeItem(K.SESSION_AUTH);
