@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=61" />
-  <script src="./encrypted-data.js?v=61"></script>
-  <script src="./pro-features.js?v=61"></script>
-  <script src="./pro-suite-v2.js?v=61"></script>
-  <script src="./pro-suite-v3.js?v=61"></script>
-  <script src="./pro-field-pack.js?v=61"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=62" />
+  <script src="./encrypted-data.js?v=62"></script>
+  <script src="./pro-features.js?v=62"></script>
+  <script src="./pro-suite-v2.js?v=62"></script>
+  <script src="./pro-suite-v3.js?v=62"></script>
+  <script src="./pro-field-pack.js?v=62"></script>
 
   <style>
     :root {
@@ -373,9 +373,73 @@
   </div>
 
   <!-- =========================================================
-       1. GOOGLE MAPS TOP TURN-BY-TURN NAVIGATION HEADER
+       1A. TOP CONTROL & ACTION BAR (ABOVE METERS / NEXT-STOP BAR)
        ========================================================= -->
-  <header id="navHeader" class="bg-[#137333] text-white px-3 py-2.5 shadow-lg z-[1100] shrink-0 transition-colors duration-300">
+  <div id="topMapToolbar" class="w-full bg-[#0b1120] border-b border-slate-700/70 px-2.5 py-2 z-[1120] shrink-0 flex items-center justify-between gap-1.5">
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        onclick="openControlCenter()"
+        class="shrink-0 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white border-2 border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-black shadow-lg flex items-center gap-1.5 transition"
+      >
+        <span>☰</span>
+        <span>الإعدادات والتحكم</span>
+      </button>
+
+      <button
+        type="button"
+        onclick="openScannerModal()"
+        class="shrink-0 bg-[#d93025] hover:bg-red-700 active:scale-95 text-white border border-red-800 rounded-full px-3 py-1.5 text-xs font-black shadow flex items-center gap-1 transition"
+      >
+        <span>📷</span>
+        <span id="lblScanLetter">مسح</span>
+      </button>
+
+      <button
+        type="button"
+        id="installPwaPill"
+        onclick="installPWA()"
+        class="hidden shrink-0 bg-[#137333] hover:bg-emerald-800 text-white border border-emerald-900 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
+      >
+        <span>📲</span>
+        <span>تثبيت</span>
+      </button>
+
+      <button
+        type="button"
+        id="clearLettersPill"
+        onclick="clearTempLetters()"
+        class="hidden shrink-0 bg-amber-100 text-red-800 border border-red-300 rounded-full px-2.5 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
+      >
+        <span>🗑️ (<span id="letterCountPill">0</span>)</span>
+      </button>
+    </div>
+
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        id="weatherPill"
+        onclick="fetchDuerenWeather()"
+        class="hidden shrink-0 bg-slate-900 text-sky-200 border border-sky-400/40 rounded-full px-2.5 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
+        title="طقس المنطقة المباشر"
+      ></button>
+
+      <button
+        type="button"
+        onclick="openProToolsModal('bezirks')"
+        class="shrink-0 bg-slate-900 text-emerald-300 border border-emerald-500/40 rounded-full px-2.5 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
+        title="التبديل بين المناطق"
+      >
+        <span>🏘️</span>
+        <span id="activeBezirkPillText" class="font-latin">ZU01055</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       1B. DISTANCE / METERS & NEXT-STOP BAR (DIRECTLY UNDER CONTROLS)
+       ========================================================= -->
+  <header id="navHeader" class="bg-[#137333] text-white px-3 py-2 shadow-lg z-[1100] shrink-0 transition-colors duration-300">
     <div class="max-w-5xl mx-auto flex items-center justify-between gap-2.5">
       <div class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer" onclick="focusNextStop()">
         <!-- House Number & Distance Box + Live Bearing Arrow (#7) -->
@@ -472,67 +536,7 @@
         </div>
       </div>
 
-      <!-- Clean 3-Pill Map Header (All 18+ Tools Neatly Organized inside Control Center!) -->
-      <div id="topMapToolbar" class="absolute top-2.5 left-2.5 right-2.5 z-[900] flex items-center justify-between gap-1.5 pointer-events-none">
-        <div class="flex items-center gap-1.5 pointer-events-auto">
-          <button
-            type="button"
-            onclick="openControlCenter()"
-            class="shrink-0 bg-slate-900/90 hover:bg-slate-800 active:scale-95 text-white border-2 border-emerald-400 rounded-full px-3.5 py-1.5 text-xs font-black shadow-xl flex items-center gap-1.5 transition"
-          >
-            <span>☰</span>
-            <span>الإعدادات والتحكم</span>
-          </button>
-
-          <button
-            type="button"
-            onclick="openScannerModal()"
-            class="shrink-0 bg-[#d93025] hover:bg-red-700 active:scale-95 text-white border border-red-800 rounded-full px-3 py-1.5 text-xs font-black shadow-lg flex items-center gap-1 transition"
-          >
-            <span>📷</span>
-            <span id="lblScanLetter">مسح</span>
-          </button>
-
-          <button
-            type="button"
-            id="installPwaPill"
-            onclick="installPWA()"
-            class="hidden shrink-0 bg-[#137333] hover:bg-emerald-800 text-white border border-emerald-900 rounded-full px-3 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
-          >
-            <span>📲</span>
-            <span>تثبيت</span>
-          </button>
-
-          <button
-            type="button"
-            id="clearLettersPill"
-            onclick="clearTempLetters()"
-            class="hidden shrink-0 bg-amber-100 text-red-800 border border-red-300 rounded-full px-2.5 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
-          >
-            <span>🗑️ (<span id="letterCountPill">0</span>)</span>
-          </button>
-        </div>
-
-        <div class="flex items-center gap-1.5 pointer-events-auto">
-          <button
-            type="button"
-            id="weatherPill"
-            onclick="fetchDuerenWeather()"
-            class="hidden shrink-0 bg-slate-900/85 text-sky-200 border border-sky-400/40 rounded-full px-2.5 py-1.5 text-xs font-extrabold shadow-md items-center gap-1 transition"
-            title="طقس Düren الفجري المباشر"
-          ></button>
-
-          <button
-            type="button"
-            onclick="openProToolsModal('bezirks')"
-            class="shrink-0 bg-slate-900/85 text-emerald-300 border border-emerald-500/40 rounded-full px-2.5 py-1.5 text-xs font-extrabold shadow-md flex items-center gap-1 transition"
-            title="التبديل بين المناطق (Multi-Bezirk)"
-          >
-            <span>🏘️</span>
-            <span id="activeBezirkPillText" class="font-latin">ZU01055</span>
-          </button>
-        </div>
-      </div>
+      <!-- Top map area stays 100% clear (Controls & Meters bar moved cleanly above map) -->
 
       <!-- Pro Floating Compass Dial HUD (Visible when Compass Mode is Active) -->
       <button
@@ -763,7 +767,7 @@
   <div id="scannerModal" class="fixed inset-0 z-[2000] hidden items-center justify-center bg-black/75 p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-md max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div id="scannerHeaderBar" class="bg-[#d93025] text-white px-4 py-3 flex items-center justify-between shrink-0 transition-colors">
-        <h2 id="scannerHeaderTitle" class="text-sm sm:text-base font-black">✉️ معاينة حية — جواب (Brief)</h2>
+        <h2 id="scannerHeaderTitle" class="text-sm sm:text-base font-black">✉️ معاينة حية — جواب</h2>
         <button type="button" onclick="closeScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
@@ -818,7 +822,7 @@
             class="py-2 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-black flex items-center justify-center gap-1 shadow"
           >
             <span>✨</span>
-            <span>AI 99%</span>
+            <span>قراءة ذكية</span>
           </button>
         </div>
 
@@ -905,7 +909,7 @@
         <!-- Extracted Fields -->
         <div class="space-y-2.5">
           <div>
-            <label class="block text-xs font-bold mb-1" style="color: var(--muted);">اسم المستلم (Name)</label>
+            <label class="block text-xs font-bold mb-1" style="color: var(--muted);">اسم المستلم</label>
             <input
               type="text"
               id="letterNameInput"
@@ -917,7 +921,7 @@
 
           <div class="grid grid-cols-3 gap-2">
             <div class="col-span-2">
-              <label class="block text-xs font-bold mb-1" style="color: var(--muted);">اسم الشارع (Straße)</label>
+              <label class="block text-xs font-bold mb-1" style="color: var(--muted);">اسم الشارع</label>
               <input
                 type="text"
                 id="letterStreetInput"
@@ -950,7 +954,7 @@
             </div>
 
             <div>
-              <label class="block text-xs font-bold mb-1" style="color: var(--muted);">رقم البيت (HNr)</label>
+              <label class="block text-xs font-bold mb-1" style="color: var(--muted);">رقم البيت</label>
               <input
                 type="text"
                 id="letterHnrInput"
@@ -966,7 +970,7 @@
         <!-- Urgent / Einschreiben Checkbox (Feature #16) -->
         <label class="flex items-center gap-2 p-2.5 rounded-xl border border-red-300 bg-red-50 text-red-900 text-xs font-black cursor-pointer">
           <input type="checkbox" id="letterUrgentCheck" class="w-4 h-4 accent-red-600" />
-          <span>🚨 جواب مهم / بريد مسجل (Einschreiben — أولوية قصوى)</span>
+          <span>🚨 جواب مهم / بريد مسجل (أولوية قصوى)</span>
         </label>
 
         <button
@@ -1387,7 +1391,7 @@
   <div id="sheetScannerModal" class="fixed inset-0 z-[2220] hidden items-center justify-center bg-black/75 p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-purple-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v61)</h3>
+        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل اليومي (إصدار 62)</h3>
         <button type="button" onclick="closeSheetScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
@@ -1558,11 +1562,11 @@
         <div class="space-y-2">
           <div class="text-xs font-black text-sky-300">⚙️ النظام والإدارة</div>
           <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" id="langPill" onclick="toggleAppLanguage()" class="cc-tile"><span>🌐</span><span id="langPillText" class="font-latin">DE</span></button>
+            <button type="button" id="langPill" onclick="toggleAppLanguage()" class="cc-tile"><span>🌐</span><span id="langPillText">ألماني</span></button>
             <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="cc-tile cc-tile-emerald"><span>⚙️</span><span>الساعات والمشتركين</span></button>
-            <button type="button" onclick="closeControlCenter(); promptGeminiKeyQuick();" class="cc-tile cc-tile-purple"><span>✨</span><span>مفتاح AI 99%</span></button>
+            <button type="button" onclick="closeControlCenter(); promptGeminiKeyQuick();" class="cc-tile cc-tile-purple"><span>✨</span><span>مفتاح القراءة الذكية</span></button>
             <button type="button" onclick="closeControlCenter(); openResetModal();" class="cc-tile cc-tile-amber"><span>🔄</span><span>يوم جديد</span></button>
-            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v61)</span></button>
+            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (62)</span></button>
             <button type="button" onclick="lockAppNow()" class="cc-tile cc-tile-red"><span>🔒</span><span>قفل التطبيق</span></button>
           </div>
         </div>
@@ -1602,7 +1606,7 @@
           for (const k of keys) await caches.delete(k);
         }
       } catch (e) {}
-      window.location.replace(window.location.pathname + '?v=61&t=' + Date.now());
+      window.location.replace(window.location.pathname + '?v=62&t=' + Date.now());
     };
 
     let deferredInstallPrompt = null;
@@ -2075,14 +2079,15 @@
       const badgeTxt = isDone ? '✓' : seqBadge;
       const warnDot = isSpecial && !isDone ? `<span class="gmaps-pin-note-dot">!</span>` : '';
       const cleanName = shortPinName(nameLabel);
-      const nameTag = cleanName
-        ? `<div style="position:absolute;top:50px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:96px;overflow:hidden;text-overflow:ellipsis;background:rgba(15,23,42,0.92);color:${isDone ? '#86efac' : '#ffffff'};border:1.5px solid ${fill};border-radius:999px;padding:1px 6px;font-size:9.5px;font-weight:900;line-height:1.25;box-shadow:0 2px 5px rgba(0,0,0,0.45);pointer-events:none;font-family:'Inter','Cairo',sans-serif;">${cleanName}</div>`
-        : '';
+      const pillContent = cleanName
+        ? `<span style="color:#fde047;font-weight:900;">${hnrLabel}</span> <span style="opacity:0.65;">•</span> <span>${cleanName}</span>`
+        : `<span style="color:#fde047;font-weight:900;">${hnrLabel}</span>`;
+      const nameTag = `<div dir="ltr" style="position:absolute;top:50px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:138px;overflow:hidden;text-overflow:ellipsis;background:rgba(15,23,42,0.95);color:${isDone ? '#86efac' : '#ffffff'};border:1.5px solid ${fill};border-radius:999px;padding:1.5px 7px;font-size:10px;font-weight:900;line-height:1.25;box-shadow:0 2px 6px rgba(0,0,0,0.55);pointer-events:none;font-family:'Inter','Cairo',sans-serif;">${pillContent}</div>`;
       return L.divIcon({
         className: '',
         html: `
           <div class="gmaps-pin-wrap ${isTarget && !isDone ? 'is-target' : ''}" style="${isDone ? 'opacity: 0.78;' : ''}">
-            <svg width="40" height="50" viewBox="0 0 42 52" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 3px 6px rgba(0,0,0,0.42));">
+            <svg width="38" height="48" viewBox="0 0 42 52" fill="none" xmlns="http://www.w3.org/2000/svg" style="filter: drop-shadow(0 3px 6px rgba(0,0,0,0.42));">
               <path d="M21 1C10.5066 1 2 9.50659 2 20C2 32.8 21 50 21 50C21 50 40 32.8 40 20C40 9.50659 31.4934 1 21 1Z" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
             </svg>
             <span class="gmaps-pin-hnr">${hnrLabel}</span>
