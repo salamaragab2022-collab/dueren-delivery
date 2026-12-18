@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=56" />
-  <script src="./encrypted-data.js?v=56"></script>
-  <script src="./pro-features.js?v=56"></script>
-  <script src="./pro-suite-v2.js?v=56"></script>
-  <script src="./pro-suite-v3.js?v=56"></script>
-  <script src="./pro-field-pack.js?v=56"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=57" />
+  <script src="./encrypted-data.js?v=57"></script>
+  <script src="./pro-features.js?v=57"></script>
+  <script src="./pro-suite-v2.js?v=57"></script>
+  <script src="./pro-suite-v3.js?v=57"></script>
+  <script src="./pro-field-pack.js?v=57"></script>
 
   <style>
     :root {
@@ -1374,7 +1374,7 @@
   <div id="sheetScannerModal" class="fixed inset-0 z-[2220] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-purple-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v56)</h3>
+        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v57)</h3>
         <button type="button" onclick="closeSheetScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
@@ -1394,18 +1394,23 @@
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" onclick="document.getElementById('sheetCamSingleInput').click()" class="py-2.5 px-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow">
+          <button type="button" onclick="window._isPickingFileOrCamera=true; document.getElementById('sheetCamSingleInput').click()" class="py-2.5 px-3 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow">
             📸 تصوير ورقة بالكاميرا
           </button>
-          <button type="button" onclick="document.getElementById('sheetMultiFileInput').click()" class="py-2.5 px-3 rounded-xl bg-[#1a73e8] hover:bg-blue-700 text-white text-xs font-black shadow">
+          <button type="button" onclick="window._isPickingFileOrCamera=true; document.getElementById('sheetMultiFileInput').click()" class="py-2.5 px-3 rounded-xl bg-[#1a73e8] hover:bg-blue-700 text-white text-xs font-black shadow">
             📚 اختيار ورقتين أو أكثر
           </button>
         </div>
 
-        <input type="file" id="sheetCamSingleInput" accept="image/*" capture="environment" class="hidden" onchange="handleChangeSheetPhotos(event)" />
-        <input type="file" id="sheetMultiFileInput" accept="image/*" multiple class="hidden" onchange="handleChangeSheetPhotos(event)" />
+        <input type="file" id="sheetCamSingleInput" accept="image/*" capture="environment" class="hidden" onchange="window._isPickingFileOrCamera=false; handleChangeSheetPhotos(event)" />
+        <input type="file" id="sheetMultiFileInput" accept="image/*" multiple class="hidden" onchange="window._isPickingFileOrCamera=false; handleChangeSheetPhotos(event)" />
 
         <div id="sheetOcrStatus" class="hidden text-xs font-bold p-2.5 rounded-xl"></div>
+
+        <!-- Prominent Top Apply & Save Button (No scrolling needed!) -->
+        <button type="button" id="applySheetBtn" onclick="applyParsedSheetChanges()" class="hidden w-full py-3 rounded-xl bg-[#137333] hover:bg-emerald-800 text-white text-sm font-black shadow-lg">
+          ✓ تطبيق وحفظ كل العناوين على الخريطة والقائمة
+        </button>
 
         <div class="flex items-center justify-between">
           <span class="text-xs font-black">📋 العناوين والأسماء المستخرجة (قابلة للتعديل):</span>
@@ -1421,10 +1426,6 @@
         </div>
 
         <textarea id="sheetRawText" rows="3" dir="ltr" placeholder="النص الخام المقروء من الورقة..." class="hidden w-full p-2 rounded-xl border text-[11px] font-latin" style="background: var(--surface-2); border-color: var(--border);"></textarea>
-
-        <button type="button" id="applySheetBtn" onclick="applyParsedSheetChanges()" class="hidden w-full py-3 rounded-xl bg-[#137333] hover:bg-emerald-800 text-white text-sm font-black shadow-lg">
-          ✓ تطبيق كل التغييرات على الخريطة والقائمة
-        </button>
       </div>
     </div>
   </div>
@@ -1548,7 +1549,7 @@
             <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="cc-tile cc-tile-emerald"><span>⚙️</span><span>الساعات والمشتركين</span></button>
             <button type="button" onclick="closeControlCenter(); promptGeminiKeyQuick();" class="cc-tile cc-tile-purple"><span>✨</span><span>مفتاح AI 99%</span></button>
             <button type="button" onclick="closeControlCenter(); openResetModal();" class="cc-tile cc-tile-amber"><span>🔄</span><span>يوم جديد</span></button>
-            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v56)</span></button>
+            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v57)</span></button>
             <button type="button" onclick="lockAppNow()" class="cc-tile cc-tile-red"><span>🔒</span><span>قفل التطبيق</span></button>
           </div>
         </div>
@@ -1588,7 +1589,7 @@
           for (const k of keys) await caches.delete(k);
         }
       } catch (e) {}
-      window.location.replace(window.location.pathname + '?v=56&t=' + Date.now());
+      window.location.replace(window.location.pathname + '?v=57&t=' + Date.now());
     };
 
     let deferredInstallPrompt = null;
