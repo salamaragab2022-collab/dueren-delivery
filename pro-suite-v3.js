@@ -509,8 +509,8 @@
     const streetHeaderOnlyRegex =
       /^(?:düren\s+)?([A-ZÄÖÜa-zäöüß\-\.\s]{3,36}?(?:str\.?|straße|strasse|straBe|strabe|weg|platz|allee|gasse|ring|damm|ufer|hof|pfad|kamp|busch|feld|berg|garten|acker|driesch))[\.\,\s]*$/i;
     const zustellbuchRowRegex =
-      /^(\d{1,3}\s*[a-zA-Z]?)\s+(A[Z2]\s*[DO0]N|DN\s*AZ|AZDN|AZ|FAZ|SZ|BILD|WELT|WAMS|KSTA|EXPRESS|RHEINISCHE|SONNTAG|HANDELSBLATT)\b\s*(.*)$/i;
-    const prodRegex = /\b(AZ\s*DN|DN\s*AZ|AZ|FAZ|SZ|BILD|WELT|WAMS|KSTA|RHEINISCHE|SONNTAG|EXPRESS|HANDELSBLATT)\b/i;
+      /^(\d{1,3}\s*[a-zA-Z]?)\s+(A[Z2]\s*[DO0]N|DN\s*AZ|AZDN|AZ|FAZ|FAS|SZ|BILD|WELT|WAMS|KSTA|EXPRESS|RHEINISCHE|SONNTAG|HANDELSBLATT)\b\s*(.*)$/i;
+    const prodRegex = /\b(AZ\s*DN|DN\s*AZ|AZ|FAZ|FAS|SZ|BILD|WELT|WAMS|KSTA|RHEINISCHE|SONNTAG|EXPRESS|HANDELSBLATT)\b/i;
     const noteStartRegex = /\b(Ztg\.?|Bitte|Briefkasten|Rohr|Tor|Tür|Kiste|hinter|links|rechts|Klingel|Eingang|Garage)\b.*$/i;
 
     let currentSectionAction = 'add';
@@ -715,7 +715,7 @@
 Extract EVERY SINGLE subscriber delivery row from ALL attached page image(s).
 Rules:
 1. Street names appear as bold section headers above their rows (e.g. "Auf dem Driesch", "Bürgewaldstr.", "Ricarda-Huch-Str.", "Thomas-Mann-Str.", "Hermann-Hesse-Str.", "Stefan-Zweig-Str.", "Talstr.", "Borchertstr.", "Eichendorffstr."). Expand "str." to "straße" (e.g. "Bürgewaldstraße", "Talstraße", "Borchertstraße", "Ricarda-Huch-Straße").
-2. Each row under a street has: House Number (HNr, e.g. "40", "1a", "10"), Product (Prod., e.g. "AZ DN", "FAZ"), Subscriber Name (Abonnent, e.g. "Krop, Achim"), and optional Delivery Note (Zust.-Hinweis).
+2. Each row under a street has: House Number (HNr, e.g. "40", "1a", "10"), Product (Prod., e.g. "AZ DN", "FAZ", "FAS"), Subscriber Name (Abonnent, e.g. "Krop, Achim"), and optional Delivery Note (Zust.-Hinweis).
 3. Rows ABOVE the divider line "Für die folgenden Adressen findet keine Zustellung..." have action: "add".
 4. Rows BELOW "Für die folgenden Adressen findet keine Zustellung..." have action: "remove".
 5. If a house appears twice (e.g. Borchertstr. 10 AZ DN and Borchertstr. 10 FAZ), return BOTH rows separately so the app counts both newspapers accurately.
