@@ -31,12 +31,12 @@
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer onerror="this.onerror=null;this.src='./vendor/tesseract.min.js';"></script>
 
   <!-- Encrypted Subscriber Data & Pro Features Modules -->
-  <link rel="stylesheet" href="./pro-polish.css?v=55" />
-  <script src="./encrypted-data.js?v=55"></script>
-  <script src="./pro-features.js?v=55"></script>
-  <script src="./pro-suite-v2.js?v=55"></script>
-  <script src="./pro-suite-v3.js?v=55"></script>
-  <script src="./pro-field-pack.js?v=55"></script>
+  <link rel="stylesheet" href="./pro-polish.css?v=56" />
+  <script src="./encrypted-data.js?v=56"></script>
+  <script src="./pro-features.js?v=56"></script>
+  <script src="./pro-suite-v2.js?v=56"></script>
+  <script src="./pro-suite-v3.js?v=56"></script>
+  <script src="./pro-field-pack.js?v=56"></script>
 
   <style>
     :root {
@@ -1374,7 +1374,7 @@
   <div id="sheetScannerModal" class="fixed inset-0 z-[2220] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
     <div style="background-color: var(--surface); border-color: var(--border);" class="w-full max-w-lg max-h-[92dvh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden">
       <div class="bg-purple-700 text-white px-4 py-3 flex items-center justify-between shrink-0">
-        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v55)</h3>
+        <h3 class="text-sm sm:text-base font-black">📄 ماسح ورق العمل (Zustellbuch • v56)</h3>
         <button type="button" onclick="closeSheetScannerModal()" class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center font-bold">✕</button>
       </div>
 
@@ -1548,7 +1548,7 @@
             <button type="button" onclick="closeControlCenter(); openProToolsModal('tools');" class="cc-tile cc-tile-emerald"><span>⚙️</span><span>الساعات والمشتركين</span></button>
             <button type="button" onclick="closeControlCenter(); promptGeminiKeyQuick();" class="cc-tile cc-tile-purple"><span>✨</span><span>مفتاح AI 99%</span></button>
             <button type="button" onclick="closeControlCenter(); openResetModal();" class="cc-tile cc-tile-amber"><span>🔄</span><span>يوم جديد</span></button>
-            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v55)</span></button>
+            <button type="button" onclick="forceHardUpdateApp()" class="cc-tile cc-tile-emerald"><span>⬇️</span><span>تحديث (v56)</span></button>
             <button type="button" onclick="lockAppNow()" class="cc-tile cc-tile-red"><span>🔒</span><span>قفل التطبيق</span></button>
           </div>
         </div>
@@ -1588,7 +1588,7 @@
           for (const k of keys) await caches.delete(k);
         }
       } catch (e) {}
-      window.location.replace(window.location.pathname + '?v=55&t=' + Date.now());
+      window.location.replace(window.location.pathname + '?v=56&t=' + Date.now());
     };
 
     let deferredInstallPrompt = null;
@@ -3353,6 +3353,32 @@
       return canvas;
     }
 
+    function fastShrinkDataUrlForAI(sourceCanvasOrUrl, maxW = 820, quality = 0.72) {
+      return new Promise((resolve) => {
+        if (sourceCanvasOrUrl && typeof sourceCanvasOrUrl.getContext === 'function') {
+          const c = sourceCanvasOrUrl;
+          const sc = c.width > maxW ? maxW / c.width : 1;
+          const out = document.createElement('canvas');
+          out.width = Math.round(c.width * sc);
+          out.height = Math.round(c.height * sc);
+          out.getContext('2d').drawImage(c, 0, 0, out.width, out.height);
+          resolve(out.toDataURL('image/jpeg', quality));
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          const sc = img.width > maxW ? maxW / img.width : 1;
+          const out = document.createElement('canvas');
+          out.width = Math.round(img.width * sc);
+          out.height = Math.round(img.height * sc);
+          out.getContext('2d').drawImage(img, 0, 0, out.width, out.height);
+          resolve(out.toDataURL('image/jpeg', quality));
+        };
+        img.onerror = () => resolve(sourceCanvasOrUrl);
+        img.src = sourceCanvasOrUrl;
+      });
+    }
+
     function startLiveAutoScanLoop() {
       stopLiveAutoScanLoop();
       if (!liveAutoScanEnabled) return;
@@ -3362,7 +3388,7 @@
         const cropCanvas = captureCroppedVideoDataUrl();
         if (!cropCanvas) return;
 
-        // Fast 48x28 motion & brightness check so we only scan when user holds a letter steady!
+        // Ultra-fast 48x28 motion & brightness check (runs every 550ms -> triggers in ~0.5s!)
         const tCan = document.createElement('canvas');
         tCan.width = 48; tCan.height = 28;
         const tCtx = tCan.getContext('2d');
@@ -3386,19 +3412,19 @@
         for (let p = 0; p < curr.length; p++) diffSum += Math.abs(curr[p] - prevMotionThumb[p]);
         const meanDiff = diffSum / curr.length;
         prevMotionThumb = curr;
-        if (meanDiff > 16) return; // Camera still moving — wait for steady hand
+        if (meanDiff > 18) return; // Camera still moving — wait for steady hand
 
         liveAutoScanBusy = true;
         const badge = document.getElementById('liveFrameBadge');
-        if (badge) badge.textContent = '⚡ جاري قراءة اسم المستلم تلقائياً...';
+        if (badge) badge.textContent = '⚡ جاري القراءة السريعة...';
 
         try {
-          const dataUrl = cropCanvas.toDataURL('image/jpeg', 0.86);
-          let parsed = await tryGeminiVisionOCR(dataUrl);
+          // Tiny ~45KB JPEG for sub-second upload & AI response!
+          const fastJpg = await fastShrinkDataUrlForAI(cropCanvas, 820, 0.72);
+          let parsed = await tryGeminiVisionOCR(fastJpg);
           if (!parsed) {
-            // Fast offline fallback if no AI key
             await ensureTesseractLoaded();
-            const enhanced = await enhanceForOCR(dataUrl);
+            const enhanced = await enhanceForOCR(fastJpg);
             let w;
             try { w = await Tesseract.createWorker('deu'); } catch (e) { w = await Tesseract.createWorker('eng'); }
             try { await w.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) {}
@@ -3421,7 +3447,7 @@
             const st = document.getElementById('ocrStatus');
             if (st) {
               st.className = 'text-xs font-bold p-2.5 rounded-xl bg-emerald-50 text-[#137333] border border-emerald-200';
-              st.textContent = `${parsed.viaAI ? '✨ AI' : '✅'} تم لقط المستلم تلقائياً: ${parsed.name || '—'} | ${parsed.street} ${parsed.hnr}`;
+              st.textContent = `${parsed.viaAI ? '⚡ AI' : '✅'} المستلم: ${parsed.name || '—'} | ${parsed.street} ${parsed.hnr}`;
               st.classList.remove('hidden');
             }
             if (navigator.vibrate) navigator.vibrate(45);
@@ -3430,7 +3456,7 @@
           }
         } catch (e) {}
         liveAutoScanBusy = false;
-      }, 1700);
+      }, 550);
     }
 
     async function startLiveWebcam() {
@@ -3925,19 +3951,29 @@
       const apiKey = (localStorage.getItem('dueren_gemini_ocr_key_v1') || '').trim();
       if (!apiKey) return null;
       try {
-        const b64 = dataUrl.split(',')[1];
+        const fastJpg = dataUrl.startsWith('data:image/jpeg') ? dataUrl : await fastShrinkDataUrlForAI(dataUrl, 820, 0.72);
+        const b64 = fastJpg.split(',')[1];
         if (!b64) return null;
-        const call = await window.callGeminiGenerateContent({
+        const basePayload = {
           contents: [{
             parts: [
-              {
-                text: 'Extract ONLY the RECIPIENT (Empfänger) name, German street name, and exact house number from this German envelope/newspaper address label in Düren. COMPLETELY IGNORE sender (Absender), postage, barcodes, and company headers. Return ONLY valid JSON with keys: {"name":"","street":"","hnr":""}. Keep exact German spelling (e.g. Bürgewaldstraße, 53).'
-              },
-              { inline_data: { mime_type: 'image/png', data: b64 } }
+              { text: 'German envelope in Düren. Return ONLY JSON {"name":"","street":"","hnr":""} for the RECIPIENT (Empfänger) only. Ignore sender.' },
+              { inline_data: { mime_type: 'image/jpeg', data: b64 } }
             ]
           }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0 }
-        });
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0,
+            maxOutputTokens: 90,
+            thinkingConfig: { thinkingBudget: 0 }
+          }
+        };
+        let call = await window.callGeminiGenerateContent(basePayload);
+        // Retry without thinkingConfig if model doesn't support thinkingBudget parameter
+        if (!call.ok && /thinking/i.test(call.error || '')) {
+          delete basePayload.generationConfig.thinkingConfig;
+          call = await window.callGeminiGenerateContent(basePayload);
+        }
         if (!call.ok || !call.text) {
           if (call.error && call.error !== 'NO_KEY') {
             updateAiKeyStatusUI('err', `❌ خطأ AI: ${call.error}`);
